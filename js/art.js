@@ -2417,60 +2417,85 @@
     drawMush(218, 300, 0.65);
     drawMush(782, 298, 0.85);
 
-    // Craggy Wobbly Stalactite
+    // Craggy Layered Limestone Stalactite hanging from ceiling
     const stalWob = Math.sin(time * 5) * 1.4;
     ctx.save();
-    ctx.translate(500 + stalWob, 104);
-    const stG = ctx.createLinearGradient(-18, 0, 18, 0);
-    stG.addColorStop(0, '#3a324f'); stG.addColorStop(0.5, '#685e85'); stG.addColorStop(1, '#262038');
+    ctx.translate(500 + stalWob, 64);
+    const stG = ctx.createLinearGradient(-22, 0, 22, 0);
+    stG.addColorStop(0, '#1e192b'); stG.addColorStop(0.35, '#4b4263'); stG.addColorStop(0.65, '#6b6085'); stG.addColorStop(1, '#1a1526');
     ctx.fillStyle = stG;
-    ctx.beginPath(); ctx.moveTo(-20, 0); ctx.lineTo(20, 0); ctx.lineTo(3, 64); ctx.closePath(); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-24, 0); ctx.lineTo(24, 0); ctx.lineTo(16, 36); ctx.lineTo(11, 56); ctx.lineTo(2, 98);
+    ctx.lineTo(-7, 64); ctx.lineTo(-14, 42);
+    ctx.closePath(); ctx.fill();
+    // Lit crystal-drip ridge highlight + shadow crevice
+    ctx.fillStyle = 'rgba(203, 213, 225, 0.25)';
+    ctx.beginPath(); ctx.moveTo(-4, 0); ctx.lineTo(8, 0); ctx.lineTo(4, 72); ctx.lineTo(1, 96); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(15, 10, 28, 0.55)'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(-9, 10); ctx.lineTo(-4, 58); ctx.moveTo(10, 12); ctx.lineTo(6, 54); ctx.stroke();
     ctx.restore();
 
-    // Realistic Hanging Cave Bat (with veined leathery wings!)
+    // Realistic Hanging Cave Bat (painted sprite with veined leathery wings!)
     if (!state.flags.batDefeated) {
       ctx.save();
-      const batY = 122 + (state.batSwoop > 0 ? Math.sin(state.batSwoop * Math.PI) * 140 : Math.sin(time * 3) * 3);
+      const batY = 124 + (state.batSwoop > 0 ? Math.sin(state.batSwoop * Math.PI) * 140 : Math.sin(time * 3) * 3);
       ctx.translate(350, batY);
-      const flap = state.batSwoop > 0 ? Math.sin(time * 32) * 16 : 0;
-      ctx.fillStyle = '#2b2038';
-      ctx.beginPath();
-      ctx.moveTo(-10, 0); ctx.quadraticCurveTo(-28, -14 + flap, -35, 8 + flap); ctx.quadraticCurveTo(-20, 6, -10, 10);
-      ctx.moveTo(10, 0); ctx.quadraticCurveTo(28, -14 + flap, 35, 8 + flap); ctx.quadraticCurveTo(20, 6, 10, 10);
-      ctx.fill();
-      const batG = ctx.createRadialGradient(-2, 2, 2, 0, 4, 15);
-      batG.addColorStop(0, '#6b5578'); batG.addColorStop(1, '#261a30');
-      ctx.fillStyle = batG;
-      ctx.beginPath(); ctx.ellipse(0, 4, 12, 15, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#facc15';
-      ctx.beginPath(); ctx.arc(-4, 7, 2.3, 0, Math.PI * 2); ctx.arc(4, 7, 2.3, 0, Math.PI * 2); ctx.fill();
+      const batSprite = getSprite('sprite_bat');
+      if (batSprite) {
+        const wingScaleY = state.batSwoop > 0 ? 0.8 + Math.abs(Math.sin(time * 28)) * 0.36 : 0.96 + Math.sin(time * 4) * 0.04;
+        const bw = 90;
+        const bh = bw * (batSprite.naturalHeight / Math.max(1, batSprite.naturalWidth));
+        ctx.scale(1, wingScaleY);
+        ctx.drawImage(batSprite, -bw * 0.5, -bh * 0.5, bw, bh);
+      } else {
+        const flap = state.batSwoop > 0 ? Math.sin(time * 32) * 16 : 0;
+        ctx.fillStyle = '#2b2038';
+        ctx.beginPath();
+        ctx.moveTo(-10, 0); ctx.quadraticCurveTo(-28, -14 + flap, -35, 8 + flap); ctx.quadraticCurveTo(-20, 6, -10, 10);
+        ctx.moveTo(10, 0); ctx.quadraticCurveTo(28, -14 + flap, 35, 8 + flap); ctx.quadraticCurveTo(20, 6, 10, 10);
+        ctx.fill();
+        const batG = ctx.createRadialGradient(-2, 2, 2, 0, 4, 15);
+        batG.addColorStop(0, '#6b5578'); batG.addColorStop(1, '#261a30');
+        ctx.fillStyle = batG;
+        ctx.beginPath(); ctx.ellipse(0, 4, 12, 15, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath(); ctx.arc(-4, 7, 2.3, 0, Math.PI * 2); ctx.arc(4, 7, 2.3, 0, Math.PI * 2); ctx.fill();
+      }
       ctx.restore();
     } else if (!state.flags.gotBatGoop) {
       drawItemIcon(ctx, 'bat_goop', 355, 316, 36);
     }
 
-    // Faceted Anthracite Coal Deposit
+    // Realistic Faceted Anthracite Coal Deposit
     ctx.save();
-    const cX = 290, cY = 278;
-    const rockG = ctx.createLinearGradient(cX - 48, cY - 62, cX + 46, cY + 14);
-    rockG.addColorStop(0, '#5a5270'); rockG.addColorStop(1, '#2d273d');
-    ctx.fillStyle = rockG;
-    ctx.beginPath();
-    ctx.moveTo(cX - 48, cY + 14); ctx.lineTo(cX - 36, cY - 56);
-    ctx.lineTo(cX + 26, cY - 62); ctx.lineTo(cX + 46, cY + 14);
-    ctx.closePath(); ctx.fill();
-    const coalPolys = [
-      [[-24, -40], [-4, -48], [6, -28], [-18, -20]],
-      [[4, -22], [28, -32], [32, -8], [8, -4]],
-      [[-28, -12], [-2, -16], [0, 4], [-24, 6]]
-    ];
-    for (const poly of coalPolys) {
-      const cg = ctx.createLinearGradient(cX - 24, cY - 48, cX + 28, cY + 8);
-      cg.addColorStop(0, '#475569'); cg.addColorStop(0.45, '#1e293b'); cg.addColorStop(1, '#090d16');
-      ctx.fillStyle = cg;
+    const cX = 290, cY = 286;
+    const coalSprite = getSprite('sprite_coal_vein');
+    if (coalSprite) {
+      drawSoftShadow(ctx, cX, cY + 18, 52, 11, 0.48);
+      const cw = 112;
+      const ch = cw * (coalSprite.naturalHeight / Math.max(1, coalSprite.naturalWidth));
+      ctx.drawImage(coalSprite, cX - cw * 0.5, cY + 20 - ch, cw, ch);
+    } else {
+      const rockG = ctx.createLinearGradient(cX - 48, cY - 62, cX + 46, cY + 14);
+      rockG.addColorStop(0, '#5a5270'); rockG.addColorStop(1, '#2d273d');
+      ctx.fillStyle = rockG;
       ctx.beginPath();
-      poly.forEach(([px, py], idx) => (idx === 0 ? ctx.moveTo(cX + px, cY + py) : ctx.lineTo(cX + px, cY + py)));
+      ctx.moveTo(cX - 48, cY + 14); ctx.lineTo(cX - 36, cY - 56);
+      ctx.lineTo(cX + 26, cY - 62); ctx.lineTo(cX + 46, cY + 14);
       ctx.closePath(); ctx.fill();
+      const coalPolys = [
+        [[-24, -40], [-4, -48], [6, -28], [-18, -20]],
+        [[4, -22], [28, -32], [32, -8], [8, -4]],
+        [[-28, -12], [-2, -16], [0, 4], [-24, 6]]
+      ];
+      for (const poly of coalPolys) {
+        const cg = ctx.createLinearGradient(cX - 24, cY - 48, cX + 28, cY + 8);
+        cg.addColorStop(0, '#475569'); cg.addColorStop(0.45, '#1e293b'); cg.addColorStop(1, '#090d16');
+        ctx.fillStyle = cg;
+        ctx.beginPath();
+        poly.forEach(([px, py], idx) => (idx === 0 ? ctx.moveTo(cX + px, cY + py) : ctx.lineTo(cX + px, cY + py)));
+        ctx.closePath(); ctx.fill();
+      }
     }
     ctx.restore();
 
@@ -2492,27 +2517,40 @@
     ctx.fillText('NO', 588, 195);
     ctx.fillText('LITTERING!', 588, 208);
 
-    const lX = 668, lY = 296;
-    drawSoftShadow(ctx, lX, lY + 14, 48, 9, 0.35);
-    const boxG = ctx.createLinearGradient(lX - 42, lY - 28, lX + 44, lY + 14);
-    boxG.addColorStop(0, '#b58d63'); boxG.addColorStop(1, '#785738');
-    ctx.fillStyle = boxG;
+    const lX = 668, lY = 304;
+    drawSoftShadow(ctx, lX, lY + 14, 50, 10, 0.45);
+    // Shaded 3D Corrugated Cardboard Box with packing tape & creases
+    const boxFrontG = ctx.createLinearGradient(lX - 42, lY - 28, lX + 44, lY + 14);
+    boxFrontG.addColorStop(0, '#9c7348'); boxFrontG.addColorStop(0.55, '#7c5834'); boxFrontG.addColorStop(1, '#4f351c');
+    ctx.fillStyle = boxFrontG;
     ctx.beginPath();
     ctx.moveTo(lX - 42, lY + 14); ctx.lineTo(lX - 38, lY - 26); ctx.lineTo(lX + 38, lY - 28); ctx.lineTo(lX + 44, lY + 14);
     ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#3b2410'; ctx.lineWidth = 2; ctx.stroke();
+    // Side crease & packing tape strip
+    ctx.fillStyle = 'rgba(255, 232, 185, 0.25)';
+    ctx.fillRect(lX - 8, lY - 27, 16, 41);
+    ctx.strokeStyle = 'rgba(42, 24, 10, 0.45)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(lX - 30, lY + 4); ctx.lineTo(lX + 34, lY + 4); ctx.stroke();
     if (!state.flags.litterOpened) {
-      ctx.fillStyle = '#cfa97e';
+      const lidG = ctx.createLinearGradient(lX - 44, lY - 40, lX + 42, lY - 24);
+      lidG.addColorStop(0, '#c79e6f'); lidG.addColorStop(1, '#8c663e');
+      ctx.fillStyle = lidG;
       ctx.beginPath();
-      ctx.moveTo(lX - 45, lY - 24); ctx.lineTo(lX - 30, lY - 40); ctx.lineTo(lX + 42, lY - 40); ctx.lineTo(lX + 42, lY - 24);
-      ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#3b2514';
-      ctx.font = 'bold 10px Trebuchet MS';
-      ctx.fillText('E-WASTE', lX, lY - 4);
+      ctx.moveTo(lX - 44, lY - 24); ctx.lineTo(lX - 30, lY - 40); ctx.lineTo(lX + 42, lY - 40); ctx.lineTo(lX + 42, lY - 24);
+      ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#3b2410'; ctx.lineWidth = 1.8; ctx.stroke();
+      // Yellow hazard label on front of E-Waste box
+      ctx.fillStyle = '#eab308';
+      roundRect(ctx, lX - 28, lY - 17, 56, 18, 2); ctx.fill();
+      ctx.strokeStyle = '#422006'; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.fillStyle = '#1c1005';
+      ctx.font = 'bold 9.5px Trebuchet MS';
+      ctx.fillText('E-WASTE', lX, lY - 5);
     } else {
-      ctx.fillStyle = '#cfa97e';
+      ctx.fillStyle = '#b88e5e';
       ctx.beginPath();
       ctx.moveTo(lX - 38, lY - 26); ctx.lineTo(lX - 58, lY - 56); ctx.lineTo(lX + 12, lY - 58); ctx.lineTo(lX + 34, lY - 28);
-      ctx.closePath(); ctx.fill();
+      ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#3b2410'; ctx.lineWidth = 1.8; ctx.stroke();
       if (!state.flags.gotElectronics) {
         drawItemIcon(ctx, 'electronics', lX + 4, lY - 30, 36);
         if (Math.sin(time * 9) > 0) {
@@ -2580,49 +2618,72 @@
     }
     ctx.restore();
 
-    // Faceted Translucent Crystal Cluster
-    const drawCrystal = (cx, cy, w, h, rot, c1, c2) => {
+    // Faceted Translucent Crystal Cluster (multi-facet shading & subtle cavern glow)
+    const drawCrystal = (cx, cy, w, h, rot, c1, c2, cDark) => {
       ctx.save();
       ctx.translate(cx, cy);
       ctx.rotate(rot);
       const cg = ctx.createLinearGradient(-w / 2, -h, w / 2, 0);
-      cg.addColorStop(0, c1); cg.addColorStop(1, c2);
+      cg.addColorStop(0, c1); cg.addColorStop(0.55, c2); cg.addColorStop(1, cDark);
       ctx.fillStyle = cg;
       ctx.beginPath();
-      ctx.moveTo(-w / 2, 0); ctx.lineTo(-w / 2, -h * 0.72); ctx.lineTo(0, -h); ctx.lineTo(w / 2, -h * 0.72); ctx.lineTo(w / 2, 0);
+      ctx.moveTo(-w * 0.48, 0); ctx.lineTo(-w * 0.52, -h * 0.72); ctx.lineTo(0, -h); ctx.lineTo(w * 0.52, -h * 0.72); ctx.lineTo(w * 0.44, 0);
       ctx.closePath(); ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,0.38)';
-      ctx.beginPath(); ctx.moveTo(0, -h); ctx.lineTo(w / 2, -h * 0.72); ctx.lineTo(0, -h * 0.5); ctx.closePath(); ctx.fill();
+      // Right shadow facet
+      ctx.fillStyle = 'rgba(10, 14, 34, 0.34)';
+      ctx.beginPath(); ctx.moveTo(0, -h); ctx.lineTo(w * 0.52, -h * 0.72); ctx.lineTo(w * 0.44, 0); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill();
+      // Crisp specular highlight ridge
+      ctx.fillStyle = 'rgba(255,255,255,0.48)';
+      ctx.beginPath(); ctx.moveTo(0, -h); ctx.lineTo(-w * 0.16, -h * 0.68); ctx.lineTo(0, -h * 0.12); ctx.lineTo(w * 0.14, -h * 0.68); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.55)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(0, -h); ctx.lineTo(-w * 0.52, -h * 0.72); ctx.moveTo(0, -h); ctx.lineTo(w * 0.52, -h * 0.72); ctx.stroke();
       ctx.restore();
     };
-    const cg = ctx.createRadialGradient(170, 250, 10, 170, 250, 88);
-    cg.addColorStop(0, 'rgba(94, 234, 212, 0.3)'); cg.addColorStop(1, 'rgba(94, 234, 212, 0)');
+    const cg = ctx.createRadialGradient(170, 260, 8, 170, 260, 84);
+    cg.addColorStop(0, 'rgba(94, 234, 212, 0.28)'); cg.addColorStop(1, 'rgba(94, 234, 212, 0)');
     ctx.fillStyle = cg;
-    ctx.beginPath(); ctx.arc(170, 250, 88, 0, Math.PI * 2); ctx.fill();
-    drawCrystal(148, 296, 24, 90, -0.18, '#7dd3fc', '#0369a1');
-    drawCrystal(176, 300, 26, 108, 0.08, '#99f6e4', '#0f766e');
-    drawCrystal(198, 298, 18, 66, 0.25, '#e879f9', '#701a75');
+    ctx.beginPath(); ctx.arc(170, 260, 84, 0, Math.PI * 2); ctx.fill();
+    drawSoftShadow(ctx, 172, 304, 42, 9, 0.42);
+    drawCrystal(148, 302, 22, 82, -0.2, '#bae6fd', '#0284c7', '#082f49');
+    drawCrystal(175, 305, 25, 98, 0.06, '#ccfbf1', '#0d9488', '#042f2e');
+    drawCrystal(197, 303, 17, 62, 0.26, '#f5d0fe', '#a21caf', '#4a044e');
 
-    // Sparkling Granite Diamond Rock
+    // Realistic Sparkling Granite Diamond Vein
     ctx.save();
-    const dX = 416, dY = 278;
-    const drG = ctx.createLinearGradient(dX - 42, dY - 58, dX + 44, dY + 12);
-    drG.addColorStop(0, '#4f4869'); drG.addColorStop(1, '#241f36');
-    ctx.fillStyle = drG;
-    ctx.beginPath();
-    ctx.moveTo(dX - 42, dY + 12); ctx.lineTo(dX - 30, dY - 58); ctx.lineTo(dX + 32, dY - 52); ctx.lineTo(dX + 44, dY + 12);
-    ctx.closePath(); ctx.fill();
-    if (!state.flags.diamondsMined) {
-      for (const [gx, gy] of [[-14, -32], [12, -26], [-2, -10]]) {
-        const dg = ctx.createLinearGradient(dX + gx - 8, dY + gy - 10, dX + gx + 8, dY + gy + 10);
-        dg.addColorStop(0, '#ecfeff'); dg.addColorStop(0.5, '#38bdf8'); dg.addColorStop(1, '#0284c7');
-        ctx.fillStyle = dg;
-        ctx.beginPath();
-        ctx.moveTo(dX + gx, dY + gy - 10); ctx.lineTo(dX + gx + 9, dY + gy);
-        ctx.lineTo(dX + gx, dY + gy + 10); ctx.lineTo(dX + gx - 9, dY + gy);
-        ctx.closePath(); ctx.fill();
+    const dX = 416, dY = 288;
+    const diaSprite = getSprite('sprite_diamond_vein');
+    if (diaSprite) {
+      drawSoftShadow(ctx, dX, dY + 14, 48, 10, 0.46);
+      const dw = 108;
+      const dh = dw * (diaSprite.naturalHeight / Math.max(1, diaSprite.naturalWidth));
+      if (state.flags.diamondsMined) {
+        ctx.filter = 'grayscale(0.85) brightness(0.62)';
       }
-      drawStar(ctx, dX + 18, dY - 40, 5 + Math.sin(time * 6) * 1.5, '#e0f2fe');
+      ctx.drawImage(diaSprite, dX - dw * 0.5, dY + 16 - dh, dw, dh);
+      ctx.filter = 'none';
+      if (!state.flags.diamondsMined) {
+        drawStar(ctx, dX + 20, dY - 46, 5.5 + Math.sin(time * 6) * 1.6, '#e0f2fe');
+        drawStar(ctx, dX - 18, dY - 26, 4 + Math.cos(time * 5) * 1.2, '#bae6fd');
+      }
+    } else {
+      const drG = ctx.createLinearGradient(dX - 42, dY - 58, dX + 44, dY + 12);
+      drG.addColorStop(0, '#4f4869'); drG.addColorStop(1, '#241f36');
+      ctx.fillStyle = drG;
+      ctx.beginPath();
+      ctx.moveTo(dX - 42, dY + 12); ctx.lineTo(dX - 30, dY - 58); ctx.lineTo(dX + 32, dY - 52); ctx.lineTo(dX + 44, dY + 12);
+      ctx.closePath(); ctx.fill();
+      if (!state.flags.diamondsMined) {
+        for (const [gx, gy] of [[-14, -32], [12, -26], [-2, -10]]) {
+          const dg = ctx.createLinearGradient(dX + gx - 8, dY + gy - 10, dX + gx + 8, dY + gy + 10);
+          dg.addColorStop(0, '#ecfeff'); dg.addColorStop(0.5, '#38bdf8'); dg.addColorStop(1, '#0284c7');
+          ctx.fillStyle = dg;
+          ctx.beginPath();
+          ctx.moveTo(dX + gx, dY + gy - 10); ctx.lineTo(dX + gx + 9, dY + gy);
+          ctx.lineTo(dX + gx, dY + gy + 10); ctx.lineTo(dX + gx - 9, dY + gy);
+          ctx.closePath(); ctx.fill();
+        }
+        drawStar(ctx, dX + 18, dY - 40, 5 + Math.sin(time * 6) * 1.5, '#e0f2fe');
+      }
     }
     ctx.restore();
     if (state.flags.diamondsMined && !state.flags.gotDiamonds) drawItemIcon(ctx, 'diamonds', 420, 314, 34);
@@ -2647,43 +2708,58 @@
     ctx.fillStyle = '#6b4226';
     ctx.fillRect(212, 266, 18, 44);
 
-    // Metallic Iron Vein
+    // Realistic Metallic Iron Vein
     ctx.save();
-    const ivG = ctx.createLinearGradient(525, 220, 626, 292);
-    ivG.addColorStop(0, '#525b70'); ivG.addColorStop(1, '#262b38');
-    ctx.fillStyle = ivG;
-    ctx.beginPath();
-    ctx.moveTo(525, 292); ctx.lineTo(540, 224); ctx.lineTo(612, 220); ctx.lineTo(626, 292);
-    ctx.closePath(); ctx.fill();
-    const oreG = ctx.createLinearGradient(548, 240, 600, 274);
-    oreG.addColorStop(0, '#e2e8f0'); oreG.addColorStop(0.5, '#94a3b8'); oreG.addColorStop(1, '#475569');
-    ctx.fillStyle = oreG;
-    ctx.fillRect(548, 240, 28, 14);
-    ctx.fillRect(576, 260, 26, 14);
-    if (state.flags.evilBunnySpawned && !state.flags.gotSharpIron) drawStar(ctx, 566, 244, 5 + Math.sin(time * 8) * 1.5, '#ffffff');
+    const ironSprite = getSprite('sprite_iron_vein');
+    if (ironSprite) {
+      drawSoftShadow(ctx, 575, 293, 52, 10, 0.42);
+      const iw = 114;
+      const ih = iw * (ironSprite.naturalHeight / Math.max(1, ironSprite.naturalWidth));
+      ctx.drawImage(ironSprite, 575 - iw * 0.5, 296 - ih, iw, ih);
+    } else {
+      const ivG = ctx.createLinearGradient(525, 220, 626, 292);
+      ivG.addColorStop(0, '#525b70'); ivG.addColorStop(1, '#262b38');
+      ctx.fillStyle = ivG;
+      ctx.beginPath();
+      ctx.moveTo(525, 292); ctx.lineTo(540, 224); ctx.lineTo(612, 220); ctx.lineTo(626, 292);
+      ctx.closePath(); ctx.fill();
+      const oreG = ctx.createLinearGradient(548, 240, 600, 274);
+      oreG.addColorStop(0, '#e2e8f0'); oreG.addColorStop(0.5, '#94a3b8'); oreG.addColorStop(1, '#475569');
+      ctx.fillStyle = oreG;
+      ctx.fillRect(548, 240, 28, 14);
+      ctx.fillRect(576, 260, 26, 14);
+    }
+    if (state.flags.evilBunnySpawned && !state.flags.gotSharpIron) drawStar(ctx, 566, 244, 5.5 + Math.sin(time * 8) * 1.5, '#ffffff');
     ctx.restore();
 
     if (state.flags.minecartPushed && !state.flags.gotIron) drawItemIcon(ctx, 'iron', 574, 312, 36);
     if (state.flags.sharpIronMined && !state.flags.gotSharpIron) drawItemIcon(ctx, 'sharp_iron', 576, 316, 36);
 
-    // Rusted Timber & Iron Minecart
+    // Realistic Rusted Timber & Iron Minecart
     const cartX = state.minecartX !== undefined ? state.minecartX : 565;
     ctx.save();
-    ctx.translate(cartX, 304);
-    drawSoftShadow(ctx, 0, 6, 48, 8, 0.35);
-    const cartG = ctx.createLinearGradient(-46, -54, 46, -12);
-    cartG.addColorStop(0, '#9a5837'); cartG.addColorStop(0.5, '#7c3f23'); cartG.addColorStop(1, '#4a2312');
-    ctx.fillStyle = cartG;
-    ctx.beginPath();
-    ctx.moveTo(-48, -54); ctx.lineTo(48, -54); ctx.lineTo(36, -12); ctx.lineTo(-36, -12);
-    ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#475569';
-    ctx.fillRect(-26, -54, 10, 42); ctx.fillRect(16, -54, 10, 42);
-    for (const wx of [-24, 24]) {
-      ctx.fillStyle = '#334155';
-      ctx.beginPath(); ctx.arc(wx, -4, 11, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#94a3b8';
-      ctx.beginPath(); ctx.arc(wx, -4, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.translate(cartX, 306);
+    drawSoftShadow(ctx, 0, 5, 50, 8, 0.38);
+    const cartSprite = getSprite('sprite_minecart');
+    if (cartSprite) {
+      const mw = 108;
+      const mh = mw * (cartSprite.naturalHeight / Math.max(1, cartSprite.naturalWidth));
+      ctx.drawImage(cartSprite, -mw * 0.5, -mh + 4, mw, mh);
+    } else {
+      const cartG = ctx.createLinearGradient(-46, -54, 46, -12);
+      cartG.addColorStop(0, '#9a5837'); cartG.addColorStop(0.5, '#7c3f23'); cartG.addColorStop(1, '#4a2312');
+      ctx.fillStyle = cartG;
+      ctx.beginPath();
+      ctx.moveTo(-48, -54); ctx.lineTo(48, -54); ctx.lineTo(36, -12); ctx.lineTo(-36, -12);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(-26, -54, 10, 42); ctx.fillRect(16, -54, 10, 42);
+      for (const wx of [-24, 24]) {
+        ctx.fillStyle = '#334155';
+        ctx.beginPath(); ctx.arc(wx, -4, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#94a3b8';
+        ctx.beginPath(); ctx.arc(wx, -4, 4, 0, Math.PI * 2); ctx.fill();
+      }
     }
     ctx.restore();
   }
@@ -2771,28 +2847,36 @@
 
     // Realistic Furry Raccoon Shopkeeper ("Rocky")
     ctx.save();
-    ctx.translate(480, 205 + Math.sin(time * 2.6) * 2);
-    // Leather Apron & Tunic
-    const vesG = ctx.createLinearGradient(-34, -10, 34, 48);
-    vesG.addColorStop(0, '#0f766e'); vesG.addColorStop(1, '#115e59');
-    ctx.fillStyle = vesG;
-    ctx.beginPath(); ctx.ellipse(0, 18, 34, 34, 0, 0, Math.PI * 2); ctx.fill();
-    // Furry Head
-    const rkG = ctx.createRadialGradient(-4, -26, 4, 0, -20, 28);
-    rkG.addColorStop(0, '#cbd5e1'); rkG.addColorStop(0.6, '#64748b'); rkG.addColorStop(1, '#334155');
-    ctx.fillStyle = rkG;
-    ctx.beginPath(); ctx.arc(0, -20, 26, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(-18, -42, 9, 0, Math.PI * 2); ctx.arc(18, -42, 9, 0, Math.PI * 2); ctx.fill();
-    // Dark raccoon bandit mask + amber tinted glasses
-    ctx.fillStyle = '#1e293b';
-    roundRect(ctx, -21, -29, 42, 14, 6); ctx.fill();
-    const glG = ctx.createLinearGradient(0, -26, 0, -18);
-    glG.addColorStop(0, '#fde68a'); glG.addColorStop(1, '#d97706');
-    ctx.fillStyle = glG;
-    roundRect(ctx, -15, -26, 12, 8, 2); ctx.fill();
-    roundRect(ctx, 3, -26, 12, 8, 2); ctx.fill();
-    ctx.fillStyle = '#111827';
-    ctx.beginPath(); ctx.ellipse(0, -14, 4.5, 3, 0, 0, Math.PI * 2); ctx.fill();
+    const rockySprite = getSprite('sprite_shopkeeper');
+    if (rockySprite) {
+      const bob = Math.sin(time * 2.6) * 2;
+      const rh = 110;
+      const rw = rh * (rockySprite.naturalWidth / Math.max(1, rockySprite.naturalHeight));
+      ctx.drawImage(rockySprite, 480 - rw * 0.5, 224 - rh + bob, rw, rh);
+    } else {
+      ctx.translate(480, 205 + Math.sin(time * 2.6) * 2);
+      // Leather Apron & Tunic
+      const vesG = ctx.createLinearGradient(-34, -10, 34, 48);
+      vesG.addColorStop(0, '#0f766e'); vesG.addColorStop(1, '#115e59');
+      ctx.fillStyle = vesG;
+      ctx.beginPath(); ctx.ellipse(0, 18, 34, 34, 0, 0, Math.PI * 2); ctx.fill();
+      // Furry Head
+      const rkG = ctx.createRadialGradient(-4, -26, 4, 0, -20, 28);
+      rkG.addColorStop(0, '#cbd5e1'); rkG.addColorStop(0.6, '#64748b'); rkG.addColorStop(1, '#334155');
+      ctx.fillStyle = rkG;
+      ctx.beginPath(); ctx.arc(0, -20, 26, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(-18, -42, 9, 0, Math.PI * 2); ctx.arc(18, -42, 9, 0, Math.PI * 2); ctx.fill();
+      // Dark raccoon bandit mask + amber tinted glasses
+      ctx.fillStyle = '#1e293b';
+      roundRect(ctx, -21, -29, 42, 14, 6); ctx.fill();
+      const glG = ctx.createLinearGradient(0, -26, 0, -18);
+      glG.addColorStop(0, '#fde68a'); glG.addColorStop(1, '#d97706');
+      ctx.fillStyle = glG;
+      roundRect(ctx, -15, -26, 12, 8, 2); ctx.fill();
+      roundRect(ctx, 3, -26, 12, 8, 2); ctx.fill();
+      ctx.fillStyle = '#111827';
+      ctx.beginPath(); ctx.ellipse(0, -14, 4.5, 3, 0, 0, Math.PI * 2); ctx.fill();
+    }
     ctx.restore();
 
     // Polished Wooden Counter
@@ -3342,22 +3426,30 @@
         }
       }
 
-      // Village Elder standing near the campfire
+      // Realistic Village Elder standing near the campfire
       ctx.save();
-      const ex = 342, ey = 312;
-      drawSoftShadow(ctx, ex, ey + 3, 20, 6, 0.36);
-      const robeG = ctx.createLinearGradient(ex - 16, ey - 68, ex + 16, ey);
-      robeG.addColorStop(0, '#1e3a8a'); robeG.addColorStop(0.55, '#1d4ed8'); robeG.addColorStop(1, '#0f172a');
-      ctx.fillStyle = robeG;
-      ctx.beginPath(); ctx.moveTo(ex - 13, ey - 64); ctx.lineTo(ex + 13, ey - 64); ctx.lineTo(ex + 19, ey); ctx.lineTo(ex - 19, ey); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#f59e0b'; ctx.fillRect(ex - 14, ey - 58, 28, 8);
-      const eSkin = ctx.createRadialGradient(ex + 2, ey - 80, 2, ex, ey - 77, 15);
-      eSkin.addColorStop(0, '#9a5b3c'); eSkin.addColorStop(1, '#4a2511');
-      ctx.fillStyle = eSkin; ctx.beginPath(); ctx.arc(ex, ey - 78, 13, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#e2e8f0'; ctx.beginPath(); ctx.ellipse(ex + 2, ey - 68, 9, 6, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#b45309'; roundRect(ctx, ex - 12, ey - 94, 24, 10, 4); ctx.fill();
-      ctx.strokeStyle = '#5c3a21'; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.moveTo(ex + 21, ey); ctx.lineTo(ex + 24, ey - 84); ctx.stroke();
+      const ex = 342, ey = 314;
+      drawSoftShadow(ctx, ex, ey + 3, 24, 7, 0.38);
+      const elderSprite = getSprite('sprite_elder');
+      if (elderSprite) {
+        const eh = 112;
+        const ew = eh * (elderSprite.naturalWidth / Math.max(1, elderSprite.naturalHeight));
+        const bob = Math.sin(time * 2.2) * 1.2;
+        ctx.drawImage(elderSprite, ex - ew * 0.5, ey - eh + 3 + bob, ew, eh);
+      } else {
+        const robeG = ctx.createLinearGradient(ex - 16, ey - 68, ex + 16, ey);
+        robeG.addColorStop(0, '#1e3a8a'); robeG.addColorStop(0.55, '#1d4ed8'); robeG.addColorStop(1, '#0f172a');
+        ctx.fillStyle = robeG;
+        ctx.beginPath(); ctx.moveTo(ex - 13, ey - 64); ctx.lineTo(ex + 13, ey - 64); ctx.lineTo(ex + 19, ey); ctx.lineTo(ex - 19, ey); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#f59e0b'; ctx.fillRect(ex - 14, ey - 58, 28, 8);
+        const eSkin = ctx.createRadialGradient(ex + 2, ey - 80, 2, ex, ey - 77, 15);
+        eSkin.addColorStop(0, '#9a5b3c'); eSkin.addColorStop(1, '#4a2511');
+        ctx.fillStyle = eSkin; ctx.beginPath(); ctx.arc(ex, ey - 78, 13, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#e2e8f0'; ctx.beginPath(); ctx.ellipse(ex + 2, ey - 68, 9, 6, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#b45309'; roundRect(ctx, ex - 12, ey - 94, 24, 10, 4); ctx.fill();
+        ctx.strokeStyle = '#5c3a21'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(ex + 21, ey); ctx.lineTo(ex + 24, ey - 84); ctx.stroke();
+      }
       ctx.restore();
 
       // Village Bed badge & sleeping animation over the painted canopy bed on the right!
@@ -4475,7 +4567,30 @@
     ctx.save();
     ctx.translate(e.x, e.y);
     const hit = e.hitFlash > 0;
-    drawSoftShadow(ctx, 0, 4, 26, 8, 0.36);
+    drawSoftShadow(ctx, 0, 4, 28, 8, 0.36);
+
+    const plantSprite = getSprite('sprite_plant');
+    if (plantSprite) {
+      const dir = e.facing || -1;
+      const sway = Math.sin(time * 4.2 + e.x) * 0.05;
+      const lunge = e.state === 'windup' ? -7 : e.state === 'attack' ? 14 : 0;
+      ctx.translate(lunge * dir, 0);
+      ctx.scale(dir, 1);
+      ctx.rotate(sway);
+      const th = 96;
+      const tw = th * (plantSprite.naturalWidth / Math.max(1, plantSprite.naturalHeight));
+      if (hit) ctx.filter = 'brightness(2.2)';
+      ctx.drawImage(plantSprite, -tw * 0.5, -th + 6, tw, th);
+      ctx.filter = 'none';
+      ctx.restore();
+      if (e.state === 'windup') {
+        ctx.fillStyle = '#fb7185'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.5;
+        ctx.font = 'bold 22px Trebuchet MS'; ctx.textAlign = 'center';
+        ctx.strokeText('!', e.x, e.y - 98); ctx.fillText('!', e.x, e.y - 98);
+      }
+      drawEnemyHpBar(ctx, e.x, e.y - 102, e.hp, e.maxHp, 50);
+      return;
+    }
 
     const sway = Math.sin(time * 4.5 + e.x) * 7;
     const lunge = e.state === 'windup' ? -10 : e.state === 'attack' ? 18 : 0;
@@ -4537,9 +4652,28 @@
     ctx.save();
     ctx.translate(e.x, e.y);
     const hit = e.hitFlash > 0;
-    drawSoftShadow(ctx, 0, 4, 28, 8, 0.36);
+    drawSoftShadow(ctx, 0, 4, 30, 8, 0.36);
 
     ctx.scale(e.facing || -1, 1);
+    const wwSprite = getSprite('sprite_werewolf');
+    if (wwSprite) {
+      const bob = Math.abs(Math.sin(time * 10 + e.x)) * 5;
+      const lunge = e.state === 'attack' ? 14 : e.state === 'windup' ? -6 : 0;
+      const th = 114;
+      const tw = th * (wwSprite.naturalWidth / Math.max(1, wwSprite.naturalHeight));
+      if (hit) ctx.filter = 'brightness(2.2)';
+      ctx.drawImage(wwSprite, -tw * 0.5 + lunge, -th + 6 - bob, tw, th);
+      ctx.filter = 'none';
+      ctx.restore();
+      if (e.state === 'windup') {
+        ctx.fillStyle = '#fb7185'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.5;
+        ctx.font = 'bold 24px Trebuchet MS'; ctx.textAlign = 'center';
+        ctx.strokeText('!', e.x, e.y - 120); ctx.fillText('!', e.x, e.y - 120);
+      }
+      drawEnemyHpBar(ctx, e.x, e.y - 118, e.hp, e.maxHp, 56);
+      return;
+    }
+
     const run = Math.sin(time * 11 + e.x) * 10;
 
     const furG = ctx.createRadialGradient(4, -56, 6, 0, -48, 36);
@@ -4593,7 +4727,26 @@
     ctx.translate(e.x, e.y);
     const hit = e.hitFlash > 0;
     const scuttle = Math.sin(time * 20 + e.x) * 4;
-    drawSoftShadow(ctx, 0, 4, 24, 6, 0.34);
+    drawSoftShadow(ctx, 0, 4, 28, 7, 0.36);
+
+    const spSprite = getSprite('sprite_spider');
+    if (spSprite) {
+      ctx.scale(e.facing || 1, 1);
+      ctx.rotate(Math.sin(time * 16 + e.x) * 0.05);
+      const tw = 74;
+      const th = tw * (spSprite.naturalHeight / Math.max(1, spSprite.naturalWidth));
+      if (hit) ctx.filter = 'brightness(2.2)';
+      ctx.drawImage(spSprite, -tw * 0.5, -th + 5 - Math.abs(scuttle) * 0.5, tw, th);
+      ctx.filter = 'none';
+      ctx.restore();
+      if (e.state === 'windup') {
+        ctx.fillStyle = '#fb7185'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.5;
+        ctx.font = 'bold 20px Trebuchet MS'; ctx.textAlign = 'center';
+        ctx.strokeText('!', e.x, e.y - 54); ctx.fillText('!', e.x, e.y - 54);
+      }
+      drawEnemyHpBar(ctx, e.x, e.y - 56, e.hp, e.maxHp, 44);
+      return;
+    }
 
     // 8 Jointed Chitinous Legs
     ctx.strokeStyle = hit ? '#ffffff' : '#1e1b2e';
@@ -4768,9 +4921,27 @@
     ctx.translate(e.x, e.y);
     const hit = e.hitFlash > 0;
     const shamble = Math.sin(time * 7 + e.x) * 6;
-    drawSoftShadow(ctx, 0, 4, 22, 7, 0.34);
+    drawSoftShadow(ctx, 0, 4, 24, 7, 0.36);
 
     ctx.scale(e.facing || -1, 1);
+    const zSprite = getSprite('sprite_zombie');
+    if (zSprite) {
+      const lunge = e.state === 'attack' ? 12 : 0;
+      const th = 104;
+      const tw = th * (zSprite.naturalWidth / Math.max(1, zSprite.naturalHeight));
+      ctx.rotate(Math.sin(time * 6 + e.x) * 0.045);
+      if (hit) ctx.filter = 'brightness(2.2)';
+      ctx.drawImage(zSprite, -tw * 0.5 + lunge, -th + 6 - Math.abs(shamble) * 0.4, tw, th);
+      ctx.filter = 'none';
+      ctx.restore();
+      if (e.state === 'windup') {
+        ctx.fillStyle = '#fb7185'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.5;
+        ctx.font = 'bold 22px Trebuchet MS'; ctx.textAlign = 'center';
+        ctx.strokeText('!', e.x, e.y - 112); ctx.fillText('!', e.x, e.y - 112);
+      }
+      drawEnemyHpBar(ctx, e.x, e.y - 110, e.hp, e.maxHp, 48);
+      return;
+    }
     ctx.fillStyle = hit ? '#ffffff' : '#2c4232';
     ctx.fillRect(-10 - shamble * 0.4, -32, 9, 32);
     ctx.fillRect(2 + shamble * 0.4, -32, 9, 32);
@@ -4809,9 +4980,27 @@
     ctx.translate(e.x, e.y);
     const hit = e.hitFlash > 0;
     const rattle = Math.sin(time * 12 + e.x) * 4;
-    drawSoftShadow(ctx, 0, 4, 20, 6, 0.34);
+    drawSoftShadow(ctx, 0, 4, 22, 6, 0.36);
 
     ctx.scale(e.facing || -1, 1);
+    const skSprite = getSprite('sprite_skeleton');
+    if (skSprite) {
+      const lunge = e.state === 'attack' ? 10 : 0;
+      const th = 104;
+      const tw = th * (skSprite.naturalWidth / Math.max(1, skSprite.naturalHeight));
+      ctx.rotate(Math.sin(time * 10 + e.x) * 0.04);
+      if (hit) ctx.filter = 'brightness(2.2)';
+      ctx.drawImage(skSprite, -tw * 0.5 + lunge, -th + 6 - Math.abs(rattle) * 0.4, tw, th);
+      ctx.filter = 'none';
+      ctx.restore();
+      if (e.state === 'windup') {
+        ctx.fillStyle = '#fb7185'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.5;
+        ctx.font = 'bold 22px Trebuchet MS'; ctx.textAlign = 'center';
+        ctx.strokeText('!', e.x, e.y - 112); ctx.fillText('!', e.x, e.y - 112);
+      }
+      drawEnemyHpBar(ctx, e.x, e.y - 110, e.hp, e.maxHp, 48);
+      return;
+    }
     const boneG = ctx.createLinearGradient(-12, -96, 14, 0);
     boneG.addColorStop(0, hit ? '#fde68a' : '#f8fafc');
     boneG.addColorStop(0.6, '#cbd5e1');
@@ -4848,10 +5037,27 @@
     const hop = Math.abs(Math.sin(time * 6 + e.x)) * 12;
     ctx.translate(e.x, e.y);
     const hit = e.hitFlash > 0;
-    drawSoftShadow(ctx, 0, 4, 30, 8, 0.34);
+    drawSoftShadow(ctx, 0, 4, 32, 8, 0.36);
 
     ctx.translate(0, -hop);
     const squish = hop > 4 ? 0.92 : 1.08;
+    const slimeSprite = getSprite('sprite_slime');
+    if (slimeSprite) {
+      ctx.scale((e.facing || 1) * squish, 2 - squish);
+      const th = 72;
+      const tw = th * (slimeSprite.naturalWidth / Math.max(1, slimeSprite.naturalHeight));
+      if (hit) ctx.filter = 'brightness(2.2)';
+      ctx.drawImage(slimeSprite, -tw * 0.5, -th + 4, tw, th);
+      ctx.filter = 'none';
+      ctx.restore();
+      if (e.state === 'windup') {
+        ctx.fillStyle = '#fb7185'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.5;
+        ctx.font = 'bold 22px Trebuchet MS'; ctx.textAlign = 'center';
+        ctx.strokeText('!', e.x, e.y - 84); ctx.fillText('!', e.x, e.y - 84);
+      }
+      drawEnemyHpBar(ctx, e.x, e.y - 82, e.hp, e.maxHp, 52);
+      return;
+    }
     // Translucent Gelatinous Emerald Dome
     const slG = ctx.createRadialGradient(-8, -32, 4, 0, -22, 34);
     slG.addColorStop(0, hit ? '#ffffff' : 'rgba(187, 247, 208, 0.95)');
@@ -4899,10 +5105,41 @@
     const wobX = stunned ? Math.sin(time * 36) * 4 : 0;
     ctx.translate(e.x + wobX, e.y);
     const hit = e.hitFlash > 0;
-    drawSoftShadow(ctx, 0, 6, 60, 16, 0.44);
+    drawSoftShadow(ctx, 0, 6, 64, 16, 0.46);
 
     ctx.scale(e.facing || -1, 1);
     ctx.translate(0, stunned ? 0 : Math.sin(time * 6) * 4);
+
+    const sbSprite = getSprite('sprite_slide_boss');
+    if (sbSprite) {
+      const th = 182;
+      const tw = th * (sbSprite.naturalWidth / Math.max(1, sbSprite.naturalHeight));
+      ctx.save();
+      if (hit) ctx.filter = 'brightness(2.1)';
+      else if (stunned) ctx.filter = 'brightness(1.25) saturate(1.2)';
+      ctx.drawImage(sbSprite, -tw * 0.5, -th + 8, tw, th);
+      ctx.restore();
+      if (stunned) {
+        ctx.fillStyle = '#e11d48';
+        ctx.beginPath(); ctx.moveTo(26, -104); ctx.lineTo(66, -116); ctx.lineTo(60, -100); ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+      if (stunned) {
+        for (let i = 0; i < 3; i++) {
+          const a = time * 6 + i * ((Math.PI * 2) / 3);
+          drawStar(ctx, e.x + Math.cos(a) * 34, e.y - 184 + Math.sin(a) * 8, 6.5, '#fde68a');
+        }
+        ctx.fillStyle = '#86efac'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3;
+        ctx.font = 'bold 17px Trebuchet MS'; ctx.textAlign = 'center';
+        const txt = `DART HIT! STRIKE WITH SWORD (${e.dartHitsLeft} LEFT)!`;
+        ctx.strokeText(txt, e.x, e.y - 202); ctx.fillText(txt, e.x, e.y - 202);
+      } else if (e.state === 'windup') {
+        ctx.fillStyle = '#fb7185'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3;
+        ctx.font = 'bold 24px Trebuchet MS'; ctx.textAlign = 'center';
+        ctx.strokeText('HOLD SHIELD!!', e.x, e.y - 194); ctx.fillText('HOLD SHIELD!!', e.x, e.y - 194);
+      }
+      return;
+    }
 
     // Painted Steel Ladder Legs
     const legG = ctx.createLinearGradient(-36, -48, 36, 0);
@@ -4993,8 +5230,27 @@
     ctx.translate(e.x, e.y);
     const hit = e.hitFlash > 0;
     const stride = Math.sin(time * 12 + e.x) * 8;
-    drawSoftShadow(ctx, 0, 4, 28, 7, 0.36);
+    drawSoftShadow(ctx, 0, 4, 32, 8, 0.36);
     ctx.scale(e.facing || -1, 1);
+
+    const hySprite = getSprite('sprite_hyena');
+    if (hySprite) {
+      const lunge = e.state === 'attack' ? 14 : 0;
+      const tw = 96;
+      const th = tw * (hySprite.naturalHeight / Math.max(1, hySprite.naturalWidth));
+      ctx.rotate(Math.sin(time * 12 + e.x) * 0.04);
+      if (hit) ctx.filter = 'brightness(2.2)';
+      ctx.drawImage(hySprite, -tw * 0.5 + lunge, -th + 6 - Math.abs(stride) * 0.4, tw, th);
+      ctx.filter = 'none';
+      ctx.restore();
+      if (e.state === 'windup') {
+        ctx.fillStyle = '#fb7185'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.5;
+        ctx.font = 'bold 22px Trebuchet MS'; ctx.textAlign = 'center';
+        ctx.strokeText('!', e.x, e.y - 76); ctx.fillText('!', e.x, e.y - 76);
+      }
+      drawEnemyHpBar(ctx, e.x, e.y - 74, e.hp, e.maxHp, 52);
+      return;
+    }
 
     const furG = ctx.createLinearGradient(-24, -56, 26, -12);
     furG.addColorStop(0, hit ? '#ffffff' : '#d4a36a');
@@ -5046,8 +5302,27 @@
     ctx.translate(e.x, e.y);
     const hit = e.hitFlash > 0;
     const scut = Math.sin(time * 16 + e.x) * 4;
-    drawSoftShadow(ctx, 0, 4, 30, 7, 0.36);
+    drawSoftShadow(ctx, 0, 4, 34, 8, 0.36);
     ctx.scale(e.facing || -1, 1);
+
+    const scSprite = getSprite('sprite_scorpion');
+    if (scSprite) {
+      const snap = e.state === 'attack' ? 12 : 0;
+      const tw = 94;
+      const th = tw * (scSprite.naturalHeight / Math.max(1, scSprite.naturalWidth));
+      ctx.rotate(Math.sin(time * 14 + e.x) * 0.04);
+      if (hit) ctx.filter = 'brightness(2.2)';
+      ctx.drawImage(scSprite, -tw * 0.5 + snap, -th + 7 - Math.abs(scut) * 0.4, tw, th);
+      ctx.filter = 'none';
+      ctx.restore();
+      if (e.state === 'windup') {
+        ctx.fillStyle = '#4ade80'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.5;
+        ctx.font = 'bold 22px Trebuchet MS'; ctx.textAlign = 'center';
+        ctx.strokeText('!', e.x, e.y - 80); ctx.fillText('!', e.x, e.y - 80);
+      }
+      drawEnemyHpBar(ctx, e.x, e.y - 78, e.hp, e.maxHp, 52);
+      return;
+    }
 
     // Chitinous legs
     ctx.strokeStyle = hit ? '#ffffff' : '#451a03';
@@ -5103,8 +5378,27 @@
     ctx.translate(e.x, e.y);
     const hit = e.hitFlash > 0;
     const stride = Math.sin(time * 15 + e.x) * 9;
-    drawSoftShadow(ctx, 0, 4, 28, 7, 0.34);
+    drawSoftShadow(ctx, 0, 4, 32, 7, 0.34);
     ctx.scale(e.facing || -1, 1);
+
+    const foxSprite = getSprite('sprite_arctic_fox');
+    if (foxSprite) {
+      const lunge = e.state === 'attack' ? 14 : 0;
+      const tw = 104;
+      const th = tw * (foxSprite.naturalHeight / Math.max(1, foxSprite.naturalWidth));
+      ctx.rotate(Math.sin(time * 13 + e.x) * 0.04);
+      if (hit) ctx.filter = 'brightness(2.2)';
+      ctx.drawImage(foxSprite, -tw * 0.5 + lunge, -th + 5 - Math.abs(stride) * 0.4, tw, th);
+      ctx.filter = 'none';
+      ctx.restore();
+      if (e.state === 'windup') {
+        ctx.fillStyle = '#7dd3fc'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.5;
+        ctx.font = 'bold 22px Trebuchet MS'; ctx.textAlign = 'center';
+        ctx.strokeText('!', e.x, e.y - 62); ctx.fillText('!', e.x, e.y - 62);
+      }
+      drawEnemyHpBar(ctx, e.x, e.y - 60, e.hp, e.maxHp, 48);
+      return;
+    }
 
     // Fluffy Snow-White Bushy Arctic Fox Tail!
     const wag = Math.sin(time * 9 + e.x) * 5;
@@ -5358,8 +5652,26 @@
     ctx.translate(e.x, e.y);
     const hit = e.hitFlash > 0;
     const shake = e.state === 'windup' ? Math.sin(time * 40) * 5 : Math.sin(time * 2.5) * 1.5;
-    drawSoftShadow(ctx, 0, 6, 62, 16, 0.44);
+    drawSoftShadow(ctx, 0, 6, 72, 16, 0.44);
     ctx.translate(shake, 0);
+
+    const treeSprite = getSprite('sprite_apple_tree');
+    if (treeSprite) {
+      const th = 200;
+      const tw = th * (treeSprite.naturalWidth / Math.max(1, treeSprite.naturalHeight));
+      if (hit) ctx.filter = 'brightness(2.1)';
+      ctx.drawImage(treeSprite, -tw * 0.5, -th + 10, tw, th);
+      ctx.filter = 'none';
+      ctx.restore();
+      if (e.state === 'windup') {
+        ctx.fillStyle = '#f87171'; ctx.strokeStyle = '#052e16'; ctx.lineWidth = 3;
+        ctx.font = 'bold 21px Trebuchet MS'; ctx.textAlign = 'center';
+        ctx.strokeText('APPLE BARRAGE!! DODGE!', e.x, e.y - 208);
+        ctx.fillText('APPLE BARRAGE!! DODGE!', e.x, e.y - 208);
+      }
+      drawEnemyHpBar(ctx, e.x, e.y - 200, e.hp, e.maxHp, 96);
+      return;
+    }
 
     // Gnarled Haunted Trunk & Clawing Root Legs
     const barkG = ctx.createLinearGradient(-46, -135, 48, 0);
@@ -5414,6 +5726,23 @@
     drawSoftShadow(ctx, 0, 4, 24, 6, 0.34);
     ctx.translate(0, -hop);
     ctx.scale(e.facing || -1, 1);
+
+    const fbSprite = getSprite('sprite_forest_boss');
+    if (fbSprite) {
+      const th = 58;
+      const tw = th * (fbSprite.naturalWidth / Math.max(1, fbSprite.naturalHeight));
+      if (hit) ctx.filter = 'brightness(2.2)';
+      ctx.drawImage(fbSprite, -tw * 0.5, -th + 4, tw, th);
+      ctx.filter = 'none';
+      // Little golden mini-boss crown on top!
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.moveTo(-9, -th + 4); ctx.lineTo(-11, -th - 7); ctx.lineTo(-3, -th); ctx.lineTo(0, -th - 10);
+      ctx.lineTo(3, -th); ctx.lineTo(11, -th - 7); ctx.lineTo(9, -th + 4); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      drawEnemyHpBar(ctx, e.x, e.y - 72, e.hp, e.maxHp, 42);
+      return;
+    }
 
     // Armored Spiky Moss-Beetle Mini Boss with Tiny Crown!
     const bg = ctx.createRadialGradient(-4, -26, 3, 0, -20, 26);
@@ -5484,6 +5813,30 @@
 
     // Uncurled Giant Forest Beetle-Golem Boss (climbing or clinging upside-down on the ceiling!)
     ctx.save();
+    const fbSprite = getSprite('sprite_forest_boss');
+    if (fbSprite) {
+      if (onCeiling) {
+        ctx.translate(0, -40);
+        ctx.scale(1, -1); // Clinging upside-down on the ceiling!
+      } else {
+        ctx.translate(0, -58);
+      }
+      const th = 148;
+      const tw = th * (fbSprite.naturalWidth / Math.max(1, fbSprite.naturalHeight));
+      if (hit) ctx.filter = 'brightness(2.1)';
+      ctx.drawImage(fbSprite, -tw * 0.5, -th * 0.5, tw, th);
+      ctx.filter = 'none';
+      ctx.restore();
+      ctx.restore();
+      if (onCeiling) {
+        ctx.fillStyle = '#bbf7d0'; ctx.strokeStyle = '#052e16'; ctx.lineWidth = 3;
+        ctx.font = 'bold 16px Trebuchet MS'; ctx.textAlign = 'center';
+        ctx.strokeText('ON CEILING! DEFEAT THE MINI BOSSES!', e.x, e.y + 42);
+        ctx.fillText('ON CEILING! DEFEAT THE MINI BOSSES!', e.x, e.y + 42);
+      }
+      return;
+    }
+
     if (onCeiling) {
       ctx.translate(0, -40);
       ctx.scale(1, -1); // Clinging upside-down on the ceiling!

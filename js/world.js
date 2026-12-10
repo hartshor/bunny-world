@@ -1980,9 +1980,9 @@
           state.hearts = state.maxHearts;
           BunnyAudio.play('heal');
           engine.spawnParticles(state.player.x, state.player.y - 80, 'heart', 8);
-          say('shopkeeper', 'Munch away! Full 4/4 hearts restored!');
+          say('shopkeeper', 'Munch away! Full 5/5 hearts restored!');
         } else {
-          say('shopkeeper', 'You\'re already at full 4/4 hearts! Come back for free snacks anytime the dungeon beats you up!');
+          say('shopkeeper', 'You\'re already at full 5/5 hearts! Come back for free snacks anytime the dungeon beats you up!');
         }
       } else {
         say('player', 'A jar of free crunchy Carrot Snacks to restore hearts!');
@@ -2047,9 +2047,9 @@
           state.hearts = state.maxHearts;
           BunnyAudio.play('heal');
           engine.spawnParticles(state.player.x, state.player.y - 80, 'heart', 8);
-          say('player', 'Ahh! Ice-cold Carrot Juice! All 4 hearts fully restored!');
+          say('player', 'Ahh! Ice-cold Carrot Juice! All 5 hearts fully restored!');
         } else {
-          say('player', 'Already at full 4/4 hearts! Great to know Carrot Juice is always stocked here.');
+          say('player', 'Already at full 5/5 hearts! Great to know Carrot Juice is always stocked here.');
         }
       } else {
         say('player', 'My retro fridge stocked with healing Carrot Juice!');

@@ -76,8 +76,8 @@
       this.state = {
         mode: playIntro ? 'intro' : 'play', // 'intro', 'play', 'clone_cutscene', 'evil_cutscene', 'victory', 'fainted'
         room: 'playground',
-        hearts: 4,
-        maxHearts: 4,
+        hearts: 5,
+        maxHearts: 5,
         damageFlash: 0,
         clonerFlash: 0,
         batSwoop: 0,
@@ -778,7 +778,7 @@
           } else {
             BunnyAudio.play('heal');
             this.spawnParticles(588, 280, 'heart', 8);
-            this.queueSpeech('player', 'Ahh! Best Savannah nap ever — back to full 4/4 hearts!');
+            this.queueSpeech('player', 'Ahh! Best Savannah nap ever — back to full 5/5 hearts!');
           }
         }
       } else if (cs.step === 1) {
@@ -3405,7 +3405,7 @@
             this.enterRoom('cave_deep', 120, 348);
           }
           this.spawnParticles(s.player.x, s.player.y - 70, 'heart', 8);
-          this.queueSpeech('player', 'Whew! Power nap complete — back to 4/4 hearts! Ready to try again!');
+          this.queueSpeech('player', 'Whew! Power nap complete — back to 5/5 hearts! Ready to try again!');
         }
         return;
       }
@@ -3445,7 +3445,7 @@
       }
 
       // Clicking the HUD Stamina Bar toggles Sprint on/off for mouse play!
-      if (!isRightClick && s.mode === 'play' && x >= 12 && x <= 158 && y >= 52 && y <= 84) {
+      if (!isRightClick && s.mode === 'play' && x >= 12 && x <= 164 && y >= 52 && y <= 84) {
         if (!s.player.staminaExhausted) {
           s.player.sprintToggle = !s.player.sprintToggle;
         } else {
@@ -4389,7 +4389,7 @@
         ctx.stroke();
         ctx.fillStyle = '#1b1128';
         ctx.font = 'bold 19px Trebuchet MS';
-        ctx.fillText('Wake Up (4 Hearts)', 480, 285);
+        ctx.fillText('Wake Up (5 Hearts)', 480, 285);
       }
 
       if (s.mode === 'victory' && !s.activeSpeech && s.speechQueue.length === 0) {
@@ -4448,11 +4448,11 @@
         ctx.fillStyle = 'rgba(22, 15, 42, 0.82)';
         ctx.strokeStyle = '#5c4b94';
         ctx.lineWidth = 2;
-        BunnyArt.roundRect(ctx, 12, 10, 146, 38, 10);
+        BunnyArt.roundRect(ctx, 12, 10, 152, 38, 10);
         ctx.fill();
         ctx.stroke();
         for (let i = 0; i < s.maxHearts; i++) {
-          BunnyArt.drawHeart(ctx, 34 + i * 32, 31, 20, i < s.hearts);
+          BunnyArt.drawHeart(ctx, 32 + i * 28, 31, 18, i < s.hearts);
         }
         ctx.restore();
 
@@ -4469,7 +4469,7 @@
             ? '#38bdf8'
             : '#5c4b94';
         ctx.lineWidth = activeSprint || exhausted ? 2.4 : 2;
-        BunnyArt.roundRect(ctx, 12, 54, 146, 28, 8);
+        BunnyArt.roundRect(ctx, 12, 54, 152, 28, 8);
         ctx.fill();
         ctx.stroke();
 
@@ -4487,16 +4487,16 @@
 
         ctx.textAlign = 'right';
         ctx.fillStyle = exhausted ? '#fb7185' : '#ffd166';
-        ctx.fillText(`${Math.round(pct * 100)}%`, 150, 66);
+        ctx.fillText(`${Math.round(pct * 100)}%`, 156, 66);
 
         // Bar track
         ctx.fillStyle = '#120b24';
-        BunnyArt.roundRect(ctx, 20, 70, 130, 7, 4);
+        BunnyArt.roundRect(ctx, 20, 70, 136, 7, 4);
         ctx.fill();
 
         // Bar fill
         if (pct > 0.01) {
-          const grad = ctx.createLinearGradient(20, 70, 150, 70);
+          const grad = ctx.createLinearGradient(20, 70, 156, 70);
           if (exhausted) {
             grad.addColorStop(0, '#f43f5e');
             grad.addColorStop(1, '#fb923c');
@@ -4508,14 +4508,14 @@
             grad.addColorStop(1, '#38bdf8');
           }
           ctx.fillStyle = grad;
-          BunnyArt.roundRect(ctx, 20, 70, Math.max(6, 130 * pct), 7, 4);
+          BunnyArt.roundRect(ctx, 20, 70, Math.max(6, 136 * pct), 7, 4);
           ctx.fill();
         }
 
         // Ready-threshold tick mark (30%) when recharging from exhaustion
         if (exhausted) {
           ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
-          ctx.fillRect(20 + 130 * 0.3 - 1, 69, 2, 9);
+          ctx.fillRect(20 + 136 * 0.3 - 1, 69, 2, 9);
         }
         ctx.restore();
       }
@@ -4858,7 +4858,7 @@
         if (this.state.mode === 'fainted') this.state.mode = 'play';
         BunnyAudio.play('heal');
         this.spawnParticles(this.state.player.x, this.state.player.y - 72, 'heart', 12);
-        return { ok: true, message: 'Full 4/4 Hearts restored!' };
+        return { ok: true, message: 'Full 5/5 Hearts restored!' };
       }
 
       const presets = {
@@ -5055,6 +5055,8 @@
     const btnHint = document.getElementById('btn-hint');
     const btnCheats = document.getElementById('btn-cheats');
     const btnTouchpad = document.getElementById('btn-touchpad');
+    const btnFullscreen = document.getElementById('btn-fullscreen');
+    const btnExitFullscreen = document.getElementById('btn-exit-fullscreen');
     const btnCheatClose = document.getElementById('btn-cheat-close');
     const btnCheatApply = document.getElementById('btn-cheat-apply');
     const btnMusic = document.getElementById('btn-music');
@@ -5094,6 +5096,113 @@
         canvas.focus();
       });
     }
+
+    // ==================== FULL SCREEN MODE (NATIVE API + MOBILE FALLBACK) ====================
+    let isFullscreenMode = false;
+    const syncFullscreenUI = (active) => {
+      isFullscreenMode = Boolean(active);
+      document.body.classList.toggle('is-fullscreen', isFullscreenMode);
+      if (btnFullscreen) {
+        btnFullscreen.classList.toggle('active', isFullscreenMode);
+        btnFullscreen.textContent = isFullscreenMode ? 'Exit Full' : 'Fullscreen';
+      }
+      if (btnExitFullscreen) {
+        btnExitFullscreen.classList.toggle('hidden', !isFullscreenMode);
+      }
+    };
+
+    const enterFullscreenMode = () => {
+      syncFullscreenUI(true);
+      const docEl = document.documentElement;
+      const req = docEl.requestFullscreen || docEl.webkitRequestFullscreen || docEl.msRequestFullscreen;
+      if (req) {
+        try {
+          const p = req.call(docEl, { navigationUI: 'hide' });
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        } catch (err) {
+          // CSS fullscreen fallback remains active (e.g. iOS Safari)
+        }
+      }
+    };
+
+    const exitFullscreenMode = () => {
+      syncFullscreenUI(false);
+      const nativeFs = document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement;
+      if (nativeFs) {
+        const exitFn = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+        if (exitFn) {
+          try {
+            const p = exitFn.call(document);
+            if (p && typeof p.catch === 'function') p.catch(() => {});
+          } catch (err) {}
+        }
+      }
+    };
+
+    if (btnFullscreen) {
+      btnFullscreen.addEventListener('click', () => {
+        BunnyAudio.play('click');
+        if (isFullscreenMode) exitFullscreenMode();
+        else enterFullscreenMode();
+        btnFullscreen.blur();
+        canvas.focus();
+      });
+    }
+
+    if (btnExitFullscreen) {
+      btnExitFullscreen.addEventListener('click', () => {
+        BunnyAudio.play('click');
+        exitFullscreenMode();
+        btnExitFullscreen.blur();
+        canvas.focus();
+      });
+    }
+
+    const onNativeFullscreenChange = () => {
+      const nativeFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement);
+      if (!nativeFs && isFullscreenMode) {
+        syncFullscreenUI(false);
+      } else if (nativeFs && !isFullscreenMode) {
+        syncFullscreenUI(true);
+      }
+    };
+    document.addEventListener('fullscreenchange', onNativeFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', onNativeFullscreenChange);
+
+    // Block Android Chrome / iOS Safari long-press context ("alt") menu, text selection & drag on touch gamepad!
+    const blockLongPressMenu = (el, blockTouchStart) => {
+      if (!el) return;
+      el.addEventListener('contextmenu', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        return false;
+      }, { capture: true });
+      el.addEventListener('selectstart', (ev) => {
+        ev.preventDefault();
+      });
+      el.addEventListener('dragstart', (ev) => {
+        ev.preventDefault();
+      });
+      if (blockTouchStart) {
+        el.addEventListener('touchstart', (ev) => {
+          ev.preventDefault();
+        }, { passive: false });
+      }
+    };
+    if (touchControls) {
+      blockLongPressMenu(touchControls, false);
+      blockLongPressMenu(joyZone, true);
+      [btnTouchNext, btnTouchSprint, btnTouchSlash, btnTouchRanged, btnTouchDart2, btnTouchBlock].forEach((b) => {
+        blockLongPressMenu(b, true);
+      });
+    }
+    // Global safeguard: never open browser context menu when long-pressing any touch control
+    document.addEventListener('contextmenu', (ev) => {
+      if (ev.target && ev.target.closest && ev.target.closest('#touch-controls')) {
+        ev.preventDefault();
+        ev.stopPropagation();
+      }
+    }, { capture: true });
 
     if (btnTouchNext && btnTouchSprint && btnTouchSlash && btnTouchRanged && btnTouchDart2 && btnTouchBlock) {
       engine._touchUI = {
@@ -5139,7 +5248,7 @@
           engine.isTouchDevice = true;
           BunnyAudio.init();
           joyPtrId = ev.pointerId;
-          if (joyZone.setPointerCapture) joyZone.setPointerCapture(ev.pointerId);
+          try { if (joyZone.setPointerCapture) joyZone.setPointerCapture(ev.pointerId); } catch {}
           joyZone.classList.add('active');
           updateJoy(ev.clientX, ev.clientY);
         });
@@ -5186,12 +5295,13 @@
           engine.isTouchDevice = true;
           BunnyAudio.init();
           activePtr = ev.pointerId;
-          if (btn.setPointerCapture) btn.setPointerCapture(ev.pointerId);
+          try { if (btn.setPointerCapture) btn.setPointerCapture(ev.pointerId); } catch {}
           btn.classList.add('pressed');
           onChange(true);
         });
         btn.addEventListener('pointerup', release);
         btn.addEventListener('pointercancel', release);
+        btn.addEventListener('lostpointercapture', release);
       };
 
       bindHoldBtn(btnTouchSprint, (held) => {

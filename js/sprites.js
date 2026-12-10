@@ -11,14 +11,33 @@
     bg_forest: 'assets/bg_forest.jpg',
     bg_workbench_dungeon: 'assets/bg_workbench_dungeon.jpg',
 
-    // Transparent Character, Creature & Boss Sprites (facing RIGHT)
+    // Transparent Character, Creature, Prop & Boss Sprites (facing RIGHT or FORWARD)
     sprite_grownup: 'assets/sprite_grownup.png',
     sprite_bunny: 'assets/sprite_bunny.png',
     sprite_evil_bunny: 'assets/sprite_evil_bunny.png',
     sprite_bedbug: 'assets/sprite_bedbug.png',
     sprite_dragon: 'assets/sprite_dragon.png',
     sprite_lion_boss: 'assets/sprite_lion_boss.png',
-    sprite_cave_boss: 'assets/sprite_cave_boss.png'
+    sprite_cave_boss: 'assets/sprite_cave_boss.png',
+    sprite_coal_vein: 'assets/sprite_coal_vein.png',
+    sprite_diamond_vein: 'assets/sprite_diamond_vein.png',
+    sprite_iron_vein: 'assets/sprite_iron_vein.png',
+    sprite_minecart: 'assets/sprite_minecart.png',
+    sprite_shopkeeper: 'assets/sprite_shopkeeper.png',
+    sprite_elder: 'assets/sprite_elder.png',
+    sprite_bat: 'assets/sprite_bat.png',
+    sprite_plant: 'assets/sprite_plant.png',
+    sprite_spider: 'assets/sprite_spider.png',
+    sprite_zombie: 'assets/sprite_zombie.png',
+    sprite_skeleton: 'assets/sprite_skeleton.png',
+    sprite_slime: 'assets/sprite_slime.png',
+    sprite_hyena: 'assets/sprite_hyena.png',
+    sprite_scorpion: 'assets/sprite_scorpion.png',
+    sprite_arctic_fox: 'assets/sprite_arctic_fox.png',
+    sprite_apple_tree: 'assets/sprite_apple_tree.png',
+    sprite_slide_boss: 'assets/sprite_slide_boss.png',
+    sprite_forest_boss: 'assets/sprite_forest_boss.png',
+    sprite_werewolf: 'assets/sprite_werewolf.png'
   };
 
   const cache = {};
