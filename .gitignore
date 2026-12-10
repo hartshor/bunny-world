@@ -1,0 +1,8 @@
+# OS / Editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+
+# Temporary test files
+_test*.html

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#141026" />
+  <title>BunnyWorld — A Palm-Tree Puzzle Adventure</title>
+  <link rel="stylesheet" href="style.css?v=23" />
+</head>
+<body>
+  <div id="game-shell">
+    <header id="top-bar">
+      <div class="title-group">
+        <span class="badge">SCUMM-STYLE 2D ADVENTURE</span>
+        <h1>BunnyWorld</h1>
+      </div>
+      <div class="controls-bar">
+        <button id="btn-hint" type="button" title="Get a helpful hint">Hint</button>
+        <button id="btn-cheats" type="button" title="Enter Cheat Codes or Warp to Bosses">Cheats</button>
+        <button id="btn-touchpad" type="button" title="Toggle On-Screen Mobile Touch Controls">Touch Pad</button>
+        <button id="btn-music" type="button" title="Toggle Music">Music: On</button>
+        <button id="btn-sfx" type="button" title="Toggle Sound Effects">SFX: On</button>
+        <button id="btn-replay-intro" type="button" title="Replay Intro Cinematic">Replay Intro</button>
+        <button id="btn-restart" type="button" title="Restart Game">Restart</button>
+      </div>
+    </header>
+
+    <div id="play-stage">
+      <main id="canvas-wrap">
+        <canvas id="game-canvas" width="960" height="600" tabindex="0"></canvas>
+        <div id="start-overlay">
+          <div class="start-card">
+            <div class="start-egg-badge">🥚 ➔ 🐰</div>
+            <h2>Welcome to BunnyWorld!</h2>
+            <p class="subtitle">A quirky point-and-click puzzle adventure inspired by <em>Day of the Tentacle</em>.</p>
+            <p class="story-blurb">
+              Take a relaxing stroll to Palm Tree Playground... hatch a slide-bunny... survive a cloning mishap,
+              brew a potion that accidentally turns it <strong>EVIL</strong>, craft an Iron Sword &amp; buy a Knight Shield,
+              and conquer the Cave, Slide, Savannah, Secret Forest, AND Inside-the-Workbench Dungeons!
+            </p>
+            <button id="btn-start-game" type="button">Play Game</button>
+            <div class="mini-controls">
+              <span><strong>Desktop:</strong> Click / WASD + C (Sprint) / Space, E, R, T, G / Right-Click &amp; Shift (Block)</span>
+              <span><strong>Phone / Touch:</strong> Tap scene &amp; word bubbles, or use the on-screen Joystick &amp; Combat Buttons!</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="cheat-overlay" class="hidden" aria-hidden="true">
+          <div class="cheat-card">
+            <div class="cheat-header">
+              <h3>Cheat Codes &amp; Boss Warps</h3>
+              <button id="btn-cheat-close" type="button" title="Close">&times;</button>
+            </div>
+            <p class="cheat-sub">Type a code (here or anytime while playing!) or click a boss to warp straight there with the right items:</p>
+            <div class="cheat-input-row">
+              <input id="cheat-input" type="text" placeholder="Type code (e.g. LIONBOSS, DRAGONBOSS, BUNNYBOSS)" autocomplete="off" />
+              <button id="btn-cheat-apply" type="button">Warp!</button>
+            </div>
+            <div id="cheat-status" class="cheat-status"></div>
+            <div class="cheat-grid">
+              <button type="button" class="cheat-warp-btn" data-code="CAVEBOSS"><strong>CAVEBOSS</strong><span>Big Cave Monster (Sword, Shield, Bow)</span></button>
+              <button type="button" class="cheat-warp-btn" data-code="SLIDEBOSS"><strong>SLIDEBOSS</strong><span>Slide Boss (+ Slide Darts)</span></button>
+              <button type="button" class="cheat-warp-btn" data-code="LIONBOSS"><strong>LIONBOSS</strong><span>Savannah Lion Boss (+ Reflect Shield)</span></button>
+              <button type="button" class="cheat-warp-btn" data-code="APPLETREE"><strong>APPLETREE</strong><span>Apple-Launching Tree (Forest 1)</span></button>
+              <button type="button" class="cheat-warp-btn" data-code="FORESTBOSS"><strong>FORESTBOSS</strong><span>Rolling Forest Boss (+ Boomerang)</span></button>
+              <button type="button" class="cheat-warp-btn" data-code="BEDBUGS"><strong>BEDBUGS</strong><span>Workbench Bed Bugs (Workbench 1)</span></button>
+              <button type="button" class="cheat-warp-btn" data-code="DRAGONBOSS"><strong>DRAGONBOSS</strong><span>Flying Dragon Boss (+ Water Gun)</span></button>
+              <button type="button" class="cheat-warp-btn" data-code="BUNNYBOSS"><strong>BUNNYBOSS</strong><span>Killer Bunny Boss (3-Platform Lair!)</span></button>
+              <button type="button" class="cheat-warp-btn cheat-util" data-code="HEAL"><strong>HEAL</strong><span>Restore Full 4/4 Hearts</span></button>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <section id="touch-controls" class="hidden" aria-label="Mobile Touch Controls">
+        <div class="touch-left">
+          <div id="touch-joy-zone" class="touch-joy-zone" aria-label="Move Joystick">
+            <div class="touch-joy-ring">
+              <span class="joy-arrow joy-up">&#9650;</span>
+              <span class="joy-arrow joy-down">&#9660;</span>
+              <span class="joy-arrow joy-left">&#9664;</span>
+              <span class="joy-arrow joy-right">&#9654;</span>
+            </div>
+            <div id="touch-joy-knob" class="touch-joy-knob"></div>
+          </div>
+          <span class="touch-joy-label">MOVE</span>
+        </div>
+
+        <div class="touch-right">
+          <div class="touch-row">
+            <button id="touch-next" type="button" class="touch-btn touch-next">NEXT &#9656;</button>
+            <button id="touch-sprint" type="button" class="touch-btn touch-sprint">SPRINT</button>
+          </div>
+          <div class="touch-row">
+            <button id="touch-slash" type="button" class="touch-btn touch-slash">SLASH</button>
+            <button id="touch-ranged" type="button" class="touch-btn touch-ranged">BOW</button>
+            <button id="touch-dart2" type="button" class="touch-btn touch-dart hidden">DART</button>
+            <button id="touch-block" type="button" class="touch-btn touch-block">BLOCK</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <footer id="help-footer">
+      <span><strong>Tip:</strong> <strong>Right-Click</strong> to continue word bubbles! Hold <code>C</code>/<code>Z</code> (or click Stamina bar) to <strong>Sprint</strong>! Combat: <code>Space</code> <strong>Slash</strong>, <code>E</code> <strong>Bow</strong>, <code>R</code> <strong>Darts</strong>, <code>T</code> <strong>Boomerang</strong>, <code>G</code> <strong>Water Gun</strong>, hold <code>Right-Click</code>/<code>Shift</code> to <strong>Block</strong>!</span>
+    </footer>
+  </div>
+
+  <script src="js/sprites.js?v=23"></script>
+  <script src="js/audio.js?v=23"></script>
+  <script src="js/art.js?v=23"></script>
+  <script src="js/world.js?v=23"></script>
+  <script src="js/engine.js?v=23"></script>
+</body>
+</html>
