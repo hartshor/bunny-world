@@ -31,6 +31,112 @@
     ctx.restore();
   }
 
+  function drawPaintedSignpost(ctx, sx, sy, lines, opts) {
+    const o = opts || {};
+    const dir = o.dir === undefined ? 1 : o.dir; // 1 = right, -1 = left
+    const scale = o.scale || 1;
+    const labelColor = o.labelColor || '#fff7e6';
+    const strokeColor = o.strokeColor || '#2b1506';
+    const textLines = Array.isArray(lines) ? lines : [String(lines)];
+    const sp = getSprite('sprite_sign_arrow');
+    ctx.save();
+    drawSoftShadow(ctx, sx, sy + 2, 22 * scale, 6 * scale, 0.36);
+    if (o.glowColor) {
+      const pulse = 0.88 + Math.sin((o.time || 0) * 4.5) * 0.12;
+      const g = ctx.createRadialGradient(sx, sy - 44 * scale, 6, sx, sy - 44 * scale, 48 * scale * pulse);
+      g.addColorStop(0, o.glowInner || 'rgba(255, 250, 210, 0.86)');
+      g.addColorStop(0.48, o.glowColor);
+      g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(sx, sy - 44 * scale, 48 * scale * pulse, 0, Math.PI * 2); ctx.fill();
+    }
+    if (sp) {
+      const targetH = 74 * scale;
+      const targetW = targetH * (sp.naturalWidth / Math.max(1, sp.naturalHeight));
+      ctx.save();
+      ctx.translate(sx, sy + 4);
+      if (dir < 0) ctx.scale(-1, 1);
+      if (o.filter) ctx.filter = o.filter;
+      ctx.drawImage(sp, -targetW * 0.45, -targetH, targetW, targetH);
+      ctx.filter = 'none';
+      ctx.restore();
+
+      const boardY = sy - targetH * 0.68;
+      const boardX = sx + (dir < 0 ? -4 * scale : 4 * scale);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = strokeColor;
+      ctx.fillStyle = labelColor;
+      if (textLines.length === 1) {
+        ctx.font = `bold ${Math.round((o.fontSize || 10.5) * scale)}px Trebuchet MS`;
+        ctx.strokeText(textLines[0], boardX, boardY);
+        ctx.fillText(textLines[0], boardX, boardY);
+      } else {
+        ctx.font = `bold ${Math.round((o.fontSize || 9.2) * scale)}px Trebuchet MS`;
+        const lineGap = 10.5 * scale;
+        textLines.forEach((ln, idx) => {
+          const ly = boardY + (idx - (textLines.length - 1) / 2) * lineGap;
+          ctx.strokeText(ln, boardX, ly);
+          ctx.fillText(ln, boardX, ly);
+        });
+      }
+      ctx.restore();
+      return;
+    }
+
+    // Fallback wooden signpost
+    ctx.fillStyle = '#4e2f19'; ctx.fillRect(sx - 4, sy - 46, 8, 46);
+    const sg = ctx.createLinearGradient(sx, sy - 46, sx, sy - 24);
+    sg.addColorStop(0, '#f3d9a8'); sg.addColorStop(1, '#b5864c');
+    ctx.fillStyle = sg; ctx.strokeStyle = '#3b210e'; ctx.lineWidth = 1.8;
+    roundRect(ctx, sx - 42, sy - 46, 84, 24, 4); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#291406'; ctx.font = 'bold 10px Trebuchet MS'; ctx.textAlign = 'center';
+    ctx.fillText(textLines.join(' '), sx, sy - 31);
+    ctx.restore();
+  }
+
+  function drawPaintedArchway(ctx, cx, bottomY, w, h, opts) {
+    const o = opts || {};
+    const type = o.type || 'dark'; // 'dark' | 'sealed' | 'sunlit'
+    const key = type === 'sealed' ? 'sprite_sealed_gate' : type === 'sunlit' ? 'sprite_sunlit_arch' : 'sprite_stone_arch';
+    const sp = getSprite(key);
+    ctx.save();
+    if (o.glowColor) {
+      const g = ctx.createRadialGradient(cx, bottomY - h * 0.45, 6, cx, bottomY - h * 0.45, w * 0.72);
+      g.addColorStop(0, o.glowColor);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(cx, bottomY - h * 0.45, w * 0.72, 0, Math.PI * 2); ctx.fill();
+    }
+    if (sp) {
+      if (o.filter) ctx.filter = o.filter;
+      ctx.drawImage(sp, cx - w * 0.5, bottomY - h, w, h);
+      ctx.filter = 'none';
+    } else {
+      ctx.fillStyle = type === 'sealed' ? '#1f1633' : '#0b0814';
+      ctx.beginPath();
+      ctx.ellipse(cx, bottomY - h * 0.35, w * 0.44, h * 0.55, 0, Math.PI, 0);
+      ctx.lineTo(cx + w * 0.44, bottomY); ctx.lineTo(cx - w * 0.44, bottomY); ctx.closePath(); ctx.fill();
+    }
+    if (o.label) {
+      const ly = o.labelY !== undefined ? o.labelY : bottomY - h - 10;
+      ctx.font = 'bold 11px Trebuchet MS';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const tw = ctx.measureText(o.label).width + 18;
+      ctx.fillStyle = 'rgba(18, 12, 30, 0.84)';
+      roundRect(ctx, cx - tw / 2, ly - 10, tw, 20, 6);
+      ctx.fill();
+      ctx.strokeStyle = o.labelBorder || (type === 'sealed' ? '#f43f5e' : '#d97706');
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = o.labelColor || (type === 'sealed' ? '#fda4af' : '#fde68a');
+      ctx.fillText(o.label, cx, ly);
+    }
+    ctx.restore();
+  }
+
   function drawStar(ctx, x, y, r, color) {
     ctx.save();
     ctx.translate(x, y);
@@ -1315,75 +1421,36 @@
         ctx.restore();
       }
 
-      // Crisp Wooden Signposts matching every exit hotspot!
-      const drawSign = (sx, sy, text, dir) => {
-        ctx.save();
-        drawSoftShadow(ctx, sx, sy + 2, 16, 5, 0.3);
-        ctx.fillStyle = '#4e2f19'; ctx.fillRect(sx - 4, sy - 46, 8, 46);
-        const sg = ctx.createLinearGradient(sx, sy - 46, sx, sy - 24);
-        sg.addColorStop(0, '#f3d9a8'); sg.addColorStop(1, '#b5864c');
-        ctx.fillStyle = sg; ctx.strokeStyle = '#3b210e'; ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        if (dir < 0) {
-          ctx.moveTo(sx + 36, sy - 46); ctx.lineTo(sx - 24, sy - 46); ctx.lineTo(sx - 38, sy - 35);
-          ctx.lineTo(sx - 24, sy - 24); ctx.lineTo(sx + 36, sy - 24);
-        } else {
-          ctx.moveTo(sx - 36, sy - 46); ctx.lineTo(sx + 24, sy - 46); ctx.lineTo(sx + 38, sy - 35);
-          ctx.lineTo(sx + 24, sy - 24); ctx.lineTo(sx - 36, sy - 24);
-        }
-        ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#291406'; ctx.font = 'bold 11px Trebuchet MS'; ctx.textAlign = 'center';
-        ctx.fillText(text, sx, sy - 31);
-        ctx.restore();
-      };
-      drawSign(104, 330, 'CAVE', -1);
-      drawSign(886, 330, 'HOME', 1);
+      // Painted Rustic Wooden Signposts matching every exit hotspot!
+      drawPaintedSignpost(ctx, 104, 336, 'CAVE', { dir: -1, scale: 0.96, fontSize: 11.5 });
+      drawPaintedSignpost(ctx, 886, 336, 'HOME', { dir: 1, scale: 0.96, fontSize: 11.5 });
+      drawPaintedSignpost(ctx, 224, 310, 'SAVANNAH', {
+        dir: -1,
+        scale: 0.98,
+        fontSize: 9.8,
+        labelColor: '#fef08a',
+        glowColor: state.flags.savannahOpen ? 'rgba(245, 158, 11, 0.55)' : null,
+        time
+      });
+      drawPaintedSignpost(ctx, 834, 298, ['TO THE', 'FOREST'], {
+        dir: 1,
+        scale: 0.98,
+        fontSize: 9.2,
+        labelColor: '#bbf7d0',
+        glowColor: state.flags.forestOpen ? 'rgba(34, 197, 94, 0.55)' : null,
+        glowInner: 'rgba(220, 252, 231, 0.88)',
+        time
+      });
 
-      // Always-visible SAVANNAH wooden signpost (placed cleanly left of Left Palm Tree!)
+      // Carved Shop sign plaque
       ctx.save();
-      const sx = 224, sy = 304;
-      if (state.flags.savannahOpen) {
-        const pulse = 0.88 + Math.sin(time * 4.5) * 0.12;
-        const sg = ctx.createRadialGradient(sx, sy - 26, 6, sx, sy - 26, 44 * pulse);
-        sg.addColorStop(0, 'rgba(255, 250, 210, 0.88)'); sg.addColorStop(0.45, 'rgba(245, 158, 11, 0.55)'); sg.addColorStop(1, 'rgba(245, 158, 11, 0)');
-        ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(sx, sy - 26, 44 * pulse, 0, Math.PI * 2); ctx.fill();
-      }
-      drawSoftShadow(ctx, sx, sy + 4, 16, 5, 0.3);
-      ctx.fillStyle = '#4e2f19'; ctx.fillRect(sx - 4, sy - 38, 8, 40);
-      const sbg = ctx.createLinearGradient(sx, sy - 40, sx, sy - 18);
-      sbg.addColorStop(0, '#fde68a'); sbg.addColorStop(1, '#d97706');
-      ctx.fillStyle = sbg; ctx.strokeStyle = '#451a03'; ctx.lineWidth = 1.8;
-      roundRect(ctx, sx - 38, sy - 40, 76, 22, 4); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#291406'; ctx.font = 'bold 10px Trebuchet MS'; ctx.textAlign = 'center';
-      ctx.fillText('SAVANNAH', sx, sy - 25);
-      ctx.restore();
-
-      // Always-visible TO THE FOREST emerald signpost
-      ctx.save();
-      const fx = 834, fy = 292;
-      if (state.flags.forestOpen) {
-        const pulse = 0.88 + Math.sin(time * 4.5) * 0.12;
-        const fg = ctx.createRadialGradient(fx, fy - 24, 6, fx, fy - 24, 42 * pulse);
-        fg.addColorStop(0, 'rgba(220, 252, 231, 0.9)'); fg.addColorStop(0.45, 'rgba(34, 197, 94, 0.55)'); fg.addColorStop(1, 'rgba(34, 197, 94, 0)');
-        ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(fx, fy - 24, 42 * pulse, 0, Math.PI * 2); ctx.fill();
-      }
-      drawSoftShadow(ctx, fx, fy + 4, 16, 5, 0.3);
-      ctx.fillStyle = '#3b2414'; ctx.fillRect(fx - 4, fy - 38, 8, 40);
-      const fbg = ctx.createLinearGradient(fx, fy - 44, fx, fy - 16);
-      fbg.addColorStop(0, '#86efac'); fbg.addColorStop(1, '#15803d');
-      ctx.fillStyle = fbg; ctx.strokeStyle = '#14532d'; ctx.lineWidth = 1.8;
-      roundRect(ctx, fx - 44, fy - 44, 88, 28, 4); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#052e16'; ctx.font = 'bold 9.5px Trebuchet MS'; ctx.textAlign = 'center';
-      ctx.fillText('TO THE', fx, fy - 32);
-      ctx.fillText('FOREST', fx, fy - 21);
-      ctx.restore();
-
-      // Shop sign plaque
-      ctx.save();
-      ctx.fillStyle = 'rgba(42, 22, 10, 0.82)';
-      roundRect(ctx, 686, 196, 98, 20, 4); ctx.fill();
-      ctx.fillStyle = '#fde68a'; ctx.font = 'bold 10px Trebuchet MS'; ctx.textAlign = 'center';
-      ctx.fillText("ROCKY'S SHOP", 735, 210);
+      const spPlaqueG = ctx.createLinearGradient(686, 194, 686, 218);
+      spPlaqueG.addColorStop(0, '#5c3317'); spPlaqueG.addColorStop(1, '#2b1507');
+      ctx.fillStyle = spPlaqueG;
+      roundRect(ctx, 684, 195, 102, 22, 5); ctx.fill();
+      ctx.strokeStyle = '#d97706'; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.fillStyle = '#fef3c7'; ctx.font = 'bold 10px Trebuchet MS'; ctx.textAlign = 'center';
+      ctx.fillText("ROCKY'S SHOP", 735, 209);
       ctx.restore();
 
       // Dynamic collectibles & cracked egg on the ground (directly under the real painted palm trees!)
@@ -2001,22 +2068,21 @@
       ctx.fillStyle = hg;
       ctx.beginPath(); ctx.arc(hx, hy - 8, 46 * pulse, 0, Math.PI * 2); ctx.fill();
 
-      // Miniature carved wooden dungeon archway tucked under the workbench!
-      ctx.fillStyle = '#291406';
-      ctx.beginPath();
-      ctx.ellipse(hx, hy - 6, 22, 24, 0, Math.PI, 0);
-      ctx.lineTo(hx + 22, hy + 14); ctx.lineTo(hx - 22, hy + 14); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2.6; ctx.stroke();
+      // Miniature carved stone dungeon archway tucked under the workbench!
+      drawPaintedArchway(ctx, hx, hy + 16, 56, 58, {
+        type: 'dark',
+        glowColor: state.flags.workbenchDungeonOpen ? 'rgba(251, 191, 36, 0.65)' : 'rgba(217, 119, 6, 0.35)'
+      });
       // Tiny glowing amber doorway light inside
-      const inG = ctx.createRadialGradient(hx, hy + 4, 2, hx, hy + 2, 18);
-      inG.addColorStop(0, '#fef08a'); inG.addColorStop(0.6, '#ea580c'); inG.addColorStop(1, '#1c0a02');
+      const inG = ctx.createRadialGradient(hx, hy + 4, 2, hx, hy + 2, 14);
+      inG.addColorStop(0, 'rgba(254, 240, 138, 0.9)'); inG.addColorStop(0.6, 'rgba(234, 88, 12, 0.45)'); inG.addColorStop(1, 'rgba(28, 10, 2, 0)');
       ctx.fillStyle = inG;
-      ctx.beginPath(); ctx.ellipse(hx, hy + 2, 14, 15, 0, Math.PI, 0); ctx.lineTo(hx + 14, hy + 13); ctx.lineTo(hx - 14, hy + 13); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.arc(hx, hy + 2, 14, 0, Math.PI * 2); ctx.fill();
 
       ctx.fillStyle = '#fef08a'; ctx.strokeStyle = '#1c0a02'; ctx.lineWidth = 3;
       ctx.font = 'bold 10.5px Trebuchet MS'; ctx.textAlign = 'center';
-      ctx.strokeText('WORKBENCH DUNGEON!', hx, hy - 32 + Math.sin(time * 4) * 2);
-      ctx.fillText('WORKBENCH DUNGEON!', hx, hy - 32 + Math.sin(time * 4) * 2);
+      ctx.strokeText('WORKBENCH DUNGEON!', hx, hy - 44 + Math.sin(time * 4) * 2);
+      ctx.fillText('WORKBENCH DUNGEON!', hx, hy - 44 + Math.sin(time * 4) * 2);
       ctx.restore();
 
       // Subtle door badge
@@ -2360,40 +2426,29 @@
     }
 
     // Deep Cave Archway (Left) with crystal mist glow
-    ctx.fillStyle = '#07050f';
-    ctx.beginPath();
-    ctx.ellipse(92, 245, 58, 78, 0, Math.PI, 0); ctx.lineTo(150, 300); ctx.lineTo(34, 300); ctx.closePath();
-    ctx.fill();
-    const glow = ctx.createRadialGradient(92, 255, 6, 92, 255, 72);
-    glow.addColorStop(0, 'rgba(45, 212, 191, 0.36)');
-    glow.addColorStop(1, 'rgba(45, 212, 191, 0)');
-    ctx.fillStyle = glow;
-    ctx.fillRect(20, 170, 150, 140);
-    ctx.fillStyle = '#99f6e4';
-    ctx.font = 'bold 12px Trebuchet MS';
-    ctx.textAlign = 'center';
-    ctx.fillText('DEEP CAVE', 92, 158);
+    drawPaintedArchway(ctx, 92, 304, 128, 134, {
+      type: 'dark',
+      glowColor: 'rgba(45, 212, 191, 0.36)',
+      label: '<- DEEP CAVE',
+      labelColor: '#99f6e4',
+      labelBorder: '#14b8a6'
+    });
 
     // Sunlit Cave Exit (Right) with volumetric light shaft
-    const exSky = ctx.createLinearGradient(884, 170, 884, 296);
-    exSky.addColorStop(0, '#6bb3d9');
-    exSky.addColorStop(0.7, '#d4eef7');
-    exSky.addColorStop(1, '#4f8f53');
-    ctx.fillStyle = exSky;
-    ctx.beginPath();
-    ctx.ellipse(884, 248, 56, 78, 0, Math.PI, 0); ctx.lineTo(940, 296); ctx.lineTo(828, 296); ctx.closePath();
-    ctx.fill();
+    drawPaintedArchway(ctx, 880, 304, 136, 118, {
+      type: 'sunlit',
+      label: 'PLAYGROUND ->',
+      labelColor: '#fef08a',
+      labelBorder: '#f59e0b'
+    });
     const shaft = ctx.createLinearGradient(884, 240, 720, 400);
-    shaft.addColorStop(0, 'rgba(255, 248, 220, 0.24)');
+    shaft.addColorStop(0, 'rgba(255, 248, 220, 0.22)');
     shaft.addColorStop(1, 'rgba(255, 248, 220, 0)');
     ctx.fillStyle = shaft;
     ctx.beginPath();
     ctx.moveTo(835, 200); ctx.lineTo(935, 296); ctx.lineTo(740, 415); ctx.lineTo(660, 320);
     ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = '#fde68a';
-    ctx.font = 'bold 12px Trebuchet MS';
-    ctx.fillText('PLAYGROUND ->', 882, 160);
 
     // Bioluminescent Cave Mushrooms
     const drawMush = (mx, my, s) => {
@@ -2589,34 +2644,14 @@
     }
 
     // Cave Dungeon Gate (Far Left)
-    ctx.save();
     const dGateOpen = state.flags.evilBunnySpawned;
-    ctx.fillStyle = dGateOpen ? '#090412' : '#262038';
-    ctx.beginPath();
-    ctx.moveTo(8, 294); ctx.lineTo(14, 178); ctx.quadraticCurveTo(56, 148, 96, 178); ctx.lineTo(100, 294);
-    ctx.closePath(); ctx.fill();
-    if (dGateOpen) {
-      const dg = ctx.createRadialGradient(54, 240, 6, 54, 240, 60);
-      dg.addColorStop(0, 'rgba(244, 63, 94, 0.52)');
-      dg.addColorStop(1, 'rgba(244, 63, 94, 0)');
-      ctx.fillStyle = dg;
-      ctx.fillRect(6, 158, 100, 138);
-      ctx.fillStyle = '#fda4af';
-      ctx.font = 'bold 11px Trebuchet MS';
-      ctx.textAlign = 'center';
-      ctx.fillText('<- DUNGEON', 56, 154);
-    } else {
-      ctx.strokeStyle = '#64748b';
-      ctx.lineWidth = 4;
-      for (let bx = 26; bx <= 84; bx += 19) {
-        ctx.beginPath(); ctx.moveTo(bx, 175); ctx.lineTo(bx, 292); ctx.stroke();
-      }
-      ctx.fillStyle = '#cbd5e1';
-      ctx.font = 'bold 10px Trebuchet MS';
-      ctx.textAlign = 'center';
-      ctx.fillText('SEALED', 54, 160);
-    }
-    ctx.restore();
+    drawPaintedArchway(ctx, 56, 300, 108, 128, {
+      type: dGateOpen ? 'dark' : 'sealed',
+      glowColor: dGateOpen ? 'rgba(244, 63, 94, 0.45)' : null,
+      label: dGateOpen ? '<- DUNGEON' : 'SEALED',
+      labelColor: dGateOpen ? '#fda4af' : '#cbd5e1',
+      labelBorder: dGateOpen ? '#f43f5e' : '#64748b'
+    });
 
     // Faceted Translucent Crystal Cluster (multi-facet shading & subtle cavern glow)
     const drawCrystal = (cx, cy, w, h, rot, c1, c2, cDark) => {
@@ -2689,14 +2724,12 @@
     if (state.flags.diamondsMined && !state.flags.gotDiamonds) drawItemIcon(ctx, 'diamonds', 420, 314, 34);
 
     // Exit Archway back to Outer Cave
-    ctx.fillStyle = '#0e0a1c';
-    ctx.beginPath();
-    ctx.ellipse(878, 252, 54, 74, 0, Math.PI, 0); ctx.lineTo(932, 296); ctx.lineTo(824, 296); ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = '#fde68a';
-    ctx.font = 'bold 12px Trebuchet MS';
-    ctx.textAlign = 'center';
-    ctx.fillText('OUTER CAVE ->', 878, 166);
+    drawPaintedArchway(ctx, 878, 300, 122, 128, {
+      type: 'dark',
+      label: 'OUTER CAVE ->',
+      labelColor: '#fde68a',
+      labelBorder: '#f59e0b'
+    });
 
     // Steel Rails & Timber Ties
     for (let tx = 225; tx < 685; tx += 36) {
@@ -2879,52 +2912,86 @@
     }
     ctx.restore();
 
-    // Polished Wooden Counter
-    const cntG = ctx.createLinearGradient(226, 220, 750, 294);
-    cntG.addColorStop(0, '#8c5a34'); cntG.addColorStop(0.5, '#6e4223'); cntG.addColorStop(1, '#4a2b15');
-    ctx.fillStyle = cntG;
-    ctx.beginPath();
-    ctx.moveTo(240, 224); ctx.lineTo(735, 220); ctx.lineTo(750, 294); ctx.lineTo(226, 294);
-    ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#c49262';
-    roundRect(ctx, 230, 212, 514, 16, 4); ctx.fill();
+    // Hand-Painted Carved Wooden & Riveted-Iron Shop Counter!
+    const counterSprite = getSprite('sprite_shop_counter');
+    if (counterSprite) {
+      drawSoftShadow(ctx, 486, 304, 260, 14, 0.44);
+      ctx.drawImage(counterSprite, 224, 206, 524, 104);
+    } else {
+      const cntG = ctx.createLinearGradient(226, 220, 750, 294);
+      cntG.addColorStop(0, '#8c5a34'); cntG.addColorStop(0.5, '#6e4223'); cntG.addColorStop(1, '#4a2b15');
+      ctx.fillStyle = cntG;
+      ctx.beginPath();
+      ctx.moveTo(240, 224); ctx.lineTo(735, 220); ctx.lineTo(750, 294); ctx.lineTo(226, 294);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#c49262';
+      roundRect(ctx, 230, 212, 514, 16, 4); ctx.fill();
+    }
 
     if (!state.flags.gotTape) {
       drawItemIcon(ctx, 'tape', 320, 200, 38);
+      ctx.fillStyle = 'rgba(28, 14, 6, 0.8)';
+      roundRect(ctx, 282, 235, 76, 18, 4); ctx.fill();
+      ctx.strokeStyle = '#d97706'; ctx.lineWidth = 1.2; ctx.stroke();
       ctx.fillStyle = '#fef3c7';
-      ctx.font = 'bold 11px Trebuchet MS';
+      ctx.font = 'bold 10.5px Trebuchet MS';
       ctx.textAlign = 'center';
-      ctx.fillText('DUCT TAPE', 320, 246);
+      ctx.fillText('DUCT TAPE', 320, 248);
     }
 
-    // Glass Carrot Snack Jar
-    const jarG = ctx.createLinearGradient(646, 178, 674, 214);
-    jarG.addColorStop(0, '#fb923c'); jarG.addColorStop(1, '#c2410c');
-    ctx.fillStyle = jarG;
-    roundRect(ctx, 646, 178, 28, 36, 6); ctx.fill();
-    drawHeart(ctx, 660, 198, 12, true);
+    // Hand-Painted Glass Carrot & Bunny-Cracker Snack Jar!
+    const jarSprite = getSprite('sprite_snack_jar');
+    if (jarSprite) {
+      const jh = 56;
+      const jw = jh * (jarSprite.naturalWidth / Math.max(1, jarSprite.naturalHeight));
+      drawSoftShadow(ctx, 660, 218, 18, 5, 0.35);
+      ctx.drawImage(jarSprite, 660 - jw * 0.5, 218 - jh, jw, jh);
+    } else {
+      const jarG = ctx.createLinearGradient(646, 178, 674, 214);
+      jarG.addColorStop(0, '#fb923c'); jarG.addColorStop(1, '#c2410c');
+      ctx.fillStyle = jarG;
+      roundRect(ctx, 646, 178, 28, 36, 6); ctx.fill();
+      drawHeart(ctx, 660, 198, 12, true);
+    }
+    ctx.fillStyle = 'rgba(28, 14, 6, 0.8)';
+    roundRect(ctx, 630, 235, 60, 18, 4); ctx.fill();
+    ctx.strokeStyle = '#d97706'; ctx.lineWidth = 1.2; ctx.stroke();
     ctx.fillStyle = '#fef3c7';
     ctx.font = 'bold 10px Trebuchet MS';
     ctx.textAlign = 'center';
-    ctx.fillText('SNACKS', 660, 246);
+    ctx.fillText('SNACKS', 660, 248);
 
-    // Velvet Shield Pedestal
-    const pedG = ctx.createLinearGradient(764, 232, 844, 294);
-    pedG.addColorStop(0, '#6b21a8'); pedG.addColorStop(1, '#3b0764');
-    ctx.fillStyle = pedG;
-    roundRect(ctx, 764, 232, 80, 62, 6); ctx.fill();
-    if (!state.flags.gotShield) {
-      drawItemIcon(ctx, 'shield', 804, 198 + Math.sin(time * 3.5) * 3, 50);
-      ctx.fillStyle = '#bae6fd';
-      ctx.font = 'bold 11px Trebuchet MS';
-      ctx.textAlign = 'center';
-      ctx.fillText('DIAMONDS', 804, 266);
-      ctx.fillText('ONLY!', 804, 280);
+    // Hand-Painted Ornate Carved Wood & Royal Purple Velvet Shield Pedestal!
+    const pedSprite = getSprite('sprite_pedestal');
+    if (pedSprite) {
+      drawSoftShadow(ctx, 804, 304, 46, 10, 0.45);
+      const ph = 98;
+      const pw = ph * (pedSprite.naturalWidth / Math.max(1, pedSprite.naturalHeight));
+      ctx.drawImage(pedSprite, 804 - pw * 0.5, 306 - ph, pw, ph);
     } else {
+      const pedG = ctx.createLinearGradient(764, 232, 844, 294);
+      pedG.addColorStop(0, '#6b21a8'); pedG.addColorStop(1, '#3b0764');
+      ctx.fillStyle = pedG;
+      roundRect(ctx, 764, 232, 80, 62, 6); ctx.fill();
+    }
+    if (!state.flags.gotShield) {
+      drawItemIcon(ctx, 'shield', 804, 194 + Math.sin(time * 3.5) * 3, 52);
+      ctx.fillStyle = 'rgba(26, 12, 46, 0.86)';
+      roundRect(ctx, 768, 272, 72, 28, 5); ctx.fill();
+      ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 1.3; ctx.stroke();
+      ctx.fillStyle = '#bae6fd';
+      ctx.font = 'bold 10px Trebuchet MS';
+      ctx.textAlign = 'center';
+      ctx.fillText('DIAMONDS', 804, 284);
+      ctx.fillText('ONLY!', 804, 295);
+    } else {
+      ctx.fillStyle = 'rgba(26, 12, 46, 0.86)';
+      roundRect(ctx, 774, 276, 60, 20, 5); ctx.fill();
+      ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 1.3; ctx.stroke();
       ctx.fillStyle = '#fde68a';
       ctx.font = 'bold 11px Trebuchet MS';
       ctx.textAlign = 'center';
-      ctx.fillText('SOLD!', 804, 268);
+      ctx.fillText('SOLD!', 804, 290);
     }
   }
 
@@ -3054,30 +3121,23 @@
     }
 
     // Right Door (Back)
-    ctx.fillStyle = '#0d0917';
-    ctx.beginPath(); ctx.ellipse(895, 232, 48, 66, 0, Math.PI, 0); ctx.lineTo(943, 276); ctx.lineTo(847, 276); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#fde68a';
-    ctx.font = 'bold 11px Trebuchet MS';
-    ctx.textAlign = 'center';
-    ctx.fillText('BACK ->', 895, 158);
+    drawPaintedArchway(ctx, 895, 280, 108, 122, {
+      type: 'dark',
+      label: 'BACK ->',
+      labelColor: '#fde68a',
+      labelBorder: '#f59e0b'
+    });
 
     // Left Gate (Next Room)
     if (!isBoss) {
       const cleared = state.dungeonCleared && state.dungeonCleared[roomId];
-      ctx.fillStyle = cleared ? '#0a1921' : '#1b142b';
-      ctx.beginPath(); ctx.ellipse(68, 232, 48, 66, 0, Math.PI, 0); ctx.lineTo(116, 276); ctx.lineTo(20, 276); ctx.closePath(); ctx.fill();
-      if (!cleared) {
-        ctx.strokeStyle = '#94a3b8';
-        ctx.lineWidth = 4;
-        for (let bx = 34; bx <= 102; bx += 17) {
-          ctx.beginPath(); ctx.moveTo(bx, 176); ctx.lineTo(bx, 275); ctx.stroke();
-        }
-        ctx.fillStyle = '#fda4af';
-        ctx.fillText('CLEAR ROOM!', 68, 156);
-      } else {
-        ctx.fillStyle = '#86efac';
-        ctx.fillText(roomId === 'dungeon_1' ? '<- WEREWOLVES' : roomId === 'dungeon_2' ? '<- SPIDER NEST' : '<- BOSS LAIR', 68, 156);
-      }
+      drawPaintedArchway(ctx, 68, 280, 108, 122, {
+        type: cleared ? 'dark' : 'sealed',
+        glowColor: cleared ? 'rgba(56, 189, 248, 0.25)' : null,
+        label: !cleared ? 'CLEAR ROOM!' : (roomId === 'dungeon_1' ? '<- WEREWOLVES' : roomId === 'dungeon_2' ? '<- SPIDER NEST' : '<- BOSS LAIR'),
+        labelColor: cleared ? '#86efac' : '#fda4af',
+        labelBorder: cleared ? '#22c55e' : '#f43f5e'
+      });
     }
     drawDustMotes(ctx, time, 16, 'rgba(255, 220, 160, 0.35)', 390);
     drawCinematicVignette(ctx, 0.34);
@@ -3157,29 +3217,22 @@
     ctx.fillRect(0, 270, 960, 8);
 
     // Doors
-    ctx.fillStyle = '#110a1c';
-    ctx.beginPath(); ctx.ellipse(895, 232, 48, 66, 0, Math.PI, 0); ctx.lineTo(943, 276); ctx.lineTo(847, 276); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#fde68a';
-    ctx.font = 'bold 11px Trebuchet MS';
-    ctx.textAlign = 'center';
-    ctx.fillText(roomId === 'slide_1' ? 'PLAYGROUND ->' : 'BACK ->', 895, 158);
+    drawPaintedArchway(ctx, 895, 280, 108, 122, {
+      type: 'dark',
+      label: roomId === 'slide_1' ? 'PLAYGROUND ->' : 'BACK ->',
+      labelColor: '#fde68a',
+      labelBorder: '#f59e0b'
+    });
 
     if (!isBoss) {
       const cleared = state.dungeonCleared && state.dungeonCleared[roomId];
-      ctx.fillStyle = cleared ? '#0c1b24' : '#1f1633';
-      ctx.beginPath(); ctx.ellipse(68, 232, 48, 66, 0, Math.PI, 0); ctx.lineTo(116, 276); ctx.lineTo(20, 276); ctx.closePath(); ctx.fill();
-      if (!cleared) {
-        ctx.strokeStyle = '#eab308';
-        ctx.lineWidth = 4;
-        for (let bx = 34; bx <= 102; bx += 17) {
-          ctx.beginPath(); ctx.moveTo(bx, 176); ctx.lineTo(bx, 275); ctx.stroke();
-        }
-        ctx.fillStyle = '#fda4af';
-        ctx.fillText('CLEAR ROOM!', 68, 156);
-      } else {
-        ctx.fillStyle = '#86efac';
-        ctx.fillText(roomId === 'slide_1' ? '<- SKELETONS' : roomId === 'slide_2' ? '<- SLIME BOSSES' : '<- SLIDE BOSS', 68, 156);
-      }
+      drawPaintedArchway(ctx, 68, 280, 108, 122, {
+        type: cleared ? 'dark' : 'sealed',
+        glowColor: cleared ? 'rgba(250, 204, 21, 0.22)' : null,
+        label: !cleared ? 'CLEAR ROOM!' : (roomId === 'slide_1' ? '<- SKELETONS' : roomId === 'slide_2' ? '<- SLIME BOSSES' : '<- SLIDE BOSS'),
+        labelColor: cleared ? '#86efac' : '#fda4af',
+        labelBorder: cleared ? '#22c55e' : '#eab308'
+      });
     }
 
     if (roomId === 'slide_3' && state.dungeonCleared.slide_3) {
@@ -3194,26 +3247,8 @@
     const savBg = getSprite('bg_savannah');
     if (savBg) {
       ctx.drawImage(savBg, 0, 0, 960, 420);
-      const drawSavSign = (sx, sy, label, dir) => {
-        ctx.save();
-        drawSoftShadow(ctx, sx, sy + 2, 18, 5, 0.34);
-        ctx.fillStyle = '#4a2c16'; ctx.fillRect(sx - 4, sy - 48, 8, 48);
-        ctx.fillStyle = '#e3b87d'; ctx.strokeStyle = '#3b210e'; ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        if (dir < 0) {
-          ctx.moveTo(sx + 44, sy - 48); ctx.lineTo(sx - 30, sy - 48); ctx.lineTo(sx - 44, sy - 37);
-          ctx.lineTo(sx - 30, sy - 26); ctx.lineTo(sx + 44, sy - 26);
-        } else {
-          ctx.moveTo(sx - 44, sy - 48); ctx.lineTo(sx + 30, sy - 48); ctx.lineTo(sx + 44, sy - 37);
-          ctx.lineTo(sx + 30, sy - 26); ctx.lineTo(sx - 44, sy - 26);
-        }
-        ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#291406'; ctx.font = 'bold 10px Trebuchet MS'; ctx.textAlign = 'center';
-        ctx.fillText(label, sx, sy - 33);
-        ctx.restore();
-      };
-      drawSavSign(88, 336, 'PLAYGROUND', -1);
-      drawSavSign(874, 332, 'VILLAGE', 1);
+      drawPaintedSignpost(ctx, 88, 342, 'PLAYGROUND', { dir: -1, scale: 1.0, fontSize: 9.2 });
+      drawPaintedSignpost(ctx, 874, 338, 'VILLAGE', { dir: 1, scale: 1.0, fontSize: 10.5, labelColor: '#fef08a' });
       drawDustMotes(ctx, time, 22, 'rgba(255, 232, 175, 0.52)', 380);
       drawCinematicVignette(ctx, 0.16);
       return;
@@ -3467,55 +3502,58 @@
         ctx.fillText('VILLAGE BED (SLEEP!)', bX, bY - 68 + Math.sin(time * 4) * 2);
       }
 
-      // Secret Dungeon Opening (appears after sleeping in the bed!)
+      // Hand-Painted Carved Sandstone Secret Dungeon Stairs (appears after sleeping in the bed!)
       if (state.flags.savannahSecretOpen) {
         ctx.save();
         const ox = 665, oy = 334;
         const pulse = 0.88 + Math.sin(time * 5) * 0.12;
-        const og = ctx.createRadialGradient(ox, oy - 4, 6, ox, oy - 4, 62 * pulse);
-        og.addColorStop(0, 'rgba(254, 240, 138, 0.92)'); og.addColorStop(0.45, 'rgba(245, 158, 11, 0.52)'); og.addColorStop(1, 'rgba(245, 158, 11, 0)');
-        ctx.fillStyle = og; ctx.beginPath(); ctx.arc(ox, oy - 4, 62 * pulse, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#473626'; roundRect(ctx, ox - 46, oy - 24, 92, 42, 8); ctx.fill();
-        ctx.fillStyle = '#0d0705'; roundRect(ctx, ox - 38, oy - 18, 76, 30, 5); ctx.fill();
-        for (let st = 0; st < 4; st++) {
-          ctx.fillStyle = st % 2 === 0 ? '#b47b44' : '#8c5a2b';
-          ctx.fillRect(ox - 34 + st * 4, oy - 14 + st * 6, 68 - st * 8, 4.5);
+        const og = ctx.createRadialGradient(ox, oy - 4, 8, ox, oy - 4, 68 * pulse);
+        og.addColorStop(0, 'rgba(254, 240, 138, 0.85)'); og.addColorStop(0.45, 'rgba(245, 158, 11, 0.45)'); og.addColorStop(1, 'rgba(245, 158, 11, 0)');
+        ctx.fillStyle = og; ctx.beginPath(); ctx.arc(ox, oy - 4, 68 * pulse, 0, Math.PI * 2); ctx.fill();
+        const stairsSprite = getSprite('sprite_secret_stairs');
+        if (stairsSprite) {
+          const sw = 108;
+          const sh = sw * (stairsSprite.naturalHeight / Math.max(1, stairsSprite.naturalWidth));
+          ctx.drawImage(stairsSprite, ox - sw * 0.5, oy - sh * 0.62, sw, sh);
+        } else {
+          ctx.fillStyle = '#473626'; roundRect(ctx, ox - 46, oy - 24, 92, 42, 8); ctx.fill();
+          ctx.fillStyle = '#0d0705'; roundRect(ctx, ox - 38, oy - 18, 76, 30, 5); ctx.fill();
         }
         ctx.fillStyle = '#fef08a'; ctx.strokeStyle = '#1c100a'; ctx.lineWidth = 3;
         ctx.font = 'bold 12px Trebuchet MS'; ctx.textAlign = 'center';
-        ctx.strokeText('SECRET DUNGEON!', ox, oy - 34);
-        ctx.fillText('SECRET DUNGEON!', ox, oy - 34);
+        ctx.strokeText('SECRET DUNGEON!', ox, oy - 56);
+        ctx.fillText('SECRET DUNGEON!', ox, oy - 56);
         ctx.restore();
       }
 
-      // FINAL SECRET EVIL BUNNY LAIR HATCH DIRECTLY BELOW THE SAVANNAH VILLAGE BED!
+      // FINAL SECRET EVIL BUNNY LAIR STAIRS DIRECTLY BELOW THE SAVANNAH VILLAGE BED!
       ctx.save();
-      const bx = 820, by = 326;
+      const bx = 820, by = 330;
       if (state.flags.dragonBossDefeated) {
         const pulse = 0.85 + Math.sin(time * 5.8) * 0.15;
-        const eg = ctx.createRadialGradient(bx, by - 4, 6, bx, by - 4, 64 * pulse);
-        eg.addColorStop(0, 'rgba(251, 113, 133, 0.95)');
-        eg.addColorStop(0.45, 'rgba(147, 51, 234, 0.65)');
+        const eg = ctx.createRadialGradient(bx, by - 4, 8, bx, by - 4, 70 * pulse);
+        eg.addColorStop(0, 'rgba(251, 113, 133, 0.88)');
+        eg.addColorStop(0.45, 'rgba(147, 51, 234, 0.55)');
         eg.addColorStop(1, 'rgba(147, 51, 234, 0)');
         ctx.fillStyle = eg;
-        ctx.beginPath(); ctx.arc(bx, by - 4, 64 * pulse, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(bx, by - 4, 70 * pulse, 0, Math.PI * 2); ctx.fill();
 
-        ctx.fillStyle = '#3b0764';
-        roundRect(ctx, bx - 50, by - 20, 100, 36, 8); ctx.fill();
-        ctx.strokeStyle = '#fb7185'; ctx.lineWidth = 2.4; ctx.stroke();
-        ctx.fillStyle = '#090312';
-        roundRect(ctx, bx - 42, by - 14, 84, 24, 5); ctx.fill();
-        for (let st = 0; st < 4; st++) {
-          ctx.fillStyle = st % 2 === 0 ? '#9333ea' : '#be123c';
-          ctx.fillRect(bx - 36 + st * 4, by - 11 + st * 5, 72 - st * 8, 3.5);
+        const evilStairs = getSprite('sprite_evil_stairs');
+        if (evilStairs) {
+          const ew = 114;
+          const eh = ew * (evilStairs.naturalHeight / Math.max(1, evilStairs.naturalWidth));
+          ctx.drawImage(evilStairs, bx - ew * 0.5, by - eh * 0.58, ew, eh);
+        } else {
+          ctx.fillStyle = '#3b0764';
+          roundRect(ctx, bx - 50, by - 20, 100, 36, 8); ctx.fill();
         }
         ctx.fillStyle = '#fda4af'; ctx.strokeStyle = '#1c0524'; ctx.lineWidth = 3;
         ctx.font = 'bold 11px Trebuchet MS'; ctx.textAlign = 'center';
-        ctx.strokeText('EVIL BUNNY LAIR (BELOW BED)!', bx, by - 26 + Math.sin(time * 5) * 2);
-        ctx.fillText('EVIL BUNNY LAIR (BELOW BED)!', bx, by - 26 + Math.sin(time * 5) * 2);
+        ctx.strokeText('EVIL BUNNY LAIR (BELOW BED)!', bx, by - 46 + Math.sin(time * 5) * 2);
+        ctx.fillText('EVIL BUNNY LAIR (BELOW BED)!', bx, by - 46 + Math.sin(time * 5) * 2);
       } else {
-        // Subtle sealed iron floor hatch tucked right below the bed until Workbench Dragon is defeated
-        ctx.fillStyle = 'rgba(28, 16, 36, 0.85)';
+        // Subtle sealed stone & iron floor hatch tucked right below the bed until Workbench Dragon is defeated
+        ctx.fillStyle = 'rgba(28, 16, 36, 0.86)';
         roundRect(ctx, bx - 38, by - 10, 76, 22, 5); ctx.fill();
         ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1.8; ctx.stroke();
         ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 8.5px Trebuchet MS'; ctx.textAlign = 'center';
@@ -3524,11 +3562,7 @@
       ctx.restore();
 
       // Left Exit Sign back to Savannah Plains
-      ctx.fillStyle = '#4a2c16'; ctx.fillRect(54, 290, 8, 48);
-      ctx.fillStyle = '#e3b87d'; ctx.strokeStyle = '#3b210e'; ctx.lineWidth = 1.6;
-      roundRect(ctx, 18, 292, 82, 22, 4); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#291406'; ctx.font = 'bold 10px Trebuchet MS'; ctx.textAlign = 'center';
-      ctx.fillText('<- SAVANNAH', 59, 307);
+      drawPaintedSignpost(ctx, 64, 344, 'SAVANNAH', { dir: -1, scale: 0.96, fontSize: 9.8 });
 
       drawDustMotes(ctx, time, 18, sleeping ? 'rgba(255, 240, 180, 0.35)' : 'rgba(255, 224, 150, 0.5)', 380);
       drawCinematicVignette(ctx, sleeping ? 0.34 : 0.16);
@@ -3911,38 +3945,27 @@
     ctx.fillRect(0, 270, 960, 6);
 
     // Right Door (Back)
-    ctx.fillStyle = '#140a05';
-    ctx.beginPath(); ctx.ellipse(895, 232, 48, 66, 0, Math.PI, 0); ctx.lineTo(943, 276); ctx.lineTo(847, 276); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#fde68a';
-    ctx.font = 'bold 11px Trebuchet MS';
-    ctx.textAlign = 'center';
-    ctx.fillText(roomId === 'savannah_1' ? 'VILLAGE ->' : 'BACK ->', 895, 158);
+    drawPaintedArchway(ctx, 895, 280, 108, 122, {
+      type: 'dark',
+      filter: 'sepia(0.35) saturate(1.15)',
+      label: roomId === 'savannah_1' ? 'VILLAGE ->' : 'BACK ->',
+      labelColor: '#fde68a',
+      labelBorder: '#f59e0b'
+    });
 
     // Left Gate (Next Room)
     if (!isBoss) {
       const cleared = state.dungeonCleared && state.dungeonCleared[roomId];
-      ctx.fillStyle = cleared ? '#120a04' : '#26170c';
-      ctx.beginPath(); ctx.ellipse(68, 232, 48, 66, 0, Math.PI, 0); ctx.lineTo(116, 276); ctx.lineTo(20, 276); ctx.closePath(); ctx.fill();
-      if (!cleared) {
-        ctx.strokeStyle = '#d97706';
-        ctx.lineWidth = 4;
-        for (let bx = 34; bx <= 102; bx += 17) {
-          ctx.beginPath(); ctx.moveTo(bx, 176); ctx.lineTo(bx, 275); ctx.stroke();
-        }
-        ctx.fillStyle = '#fda4af';
-        ctx.fillText('CLEAR ROOM!', 68, 156);
-      } else {
-        ctx.fillStyle = '#86efac';
-        ctx.fillText(
-          roomId === 'savannah_1'
-            ? '<- SCORPIONS'
-            : roomId === 'savannah_2'
-              ? '<- ARCTIC FOXES'
-              : '<- SAVANNAH BOSS',
-          68,
-          156
-        );
-      }
+      drawPaintedArchway(ctx, 68, 280, 108, 122, {
+        type: cleared ? 'dark' : 'sealed',
+        filter: 'sepia(0.35) saturate(1.15)',
+        glowColor: cleared ? 'rgba(245, 158, 11, 0.28)' : null,
+        label: !cleared
+          ? 'CLEAR ROOM!'
+          : (roomId === 'savannah_1' ? '<- SCORPIONS' : roomId === 'savannah_2' ? '<- ARCTIC FOXES' : '<- SAVANNAH BOSS'),
+        labelColor: cleared ? '#86efac' : '#fda4af',
+        labelBorder: cleared ? '#22c55e' : '#d97706'
+      });
     }
     drawDustMotes(ctx, time, 22, isFox ? 'rgba(224, 242, 254, 0.58)' : 'rgba(255, 228, 165, 0.42)', 390);
     drawCinematicVignette(ctx, 0.3);
@@ -3968,25 +3991,21 @@
         ctx.fillText('CHOP BOTTOM OF TREE!', tx, ty - 68 + Math.sin(time * 4) * 2);
       } else {
         const pulse = 0.88 + Math.sin(time * 5) * 0.12;
-        const dg = ctx.createRadialGradient(tx, ty - 34, 6, tx, ty - 34, 68 * pulse);
+        const dg = ctx.createRadialGradient(tx, ty - 34, 6, tx, ty - 34, 72 * pulse);
         dg.addColorStop(0, 'rgba(187, 247, 208, 0.92)'); dg.addColorStop(0.45, 'rgba(34, 197, 94, 0.55)'); dg.addColorStop(1, 'rgba(34, 197, 94, 0)');
-        ctx.fillStyle = dg; ctx.beginPath(); ctx.arc(tx, ty - 34, 68 * pulse, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#06120b';
-        ctx.beginPath(); ctx.ellipse(tx, ty - 16, 42, 52, 0, Math.PI, 0); ctx.lineTo(tx + 42, ty + 6); ctx.lineTo(tx - 42, ty + 6); ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = '#86efac'; ctx.lineWidth = 2.4; ctx.stroke();
-        ctx.fillStyle = '#bbf7d0'; ctx.strokeStyle = '#052e16'; ctx.lineWidth = 3;
-        ctx.font = 'bold 12px Trebuchet MS'; ctx.textAlign = 'center';
-        ctx.strokeText('SECRET FOREST DUNGEON!', tx, ty - 80);
-        ctx.fillText('SECRET FOREST DUNGEON!', tx, ty - 80);
+        ctx.fillStyle = dg; ctx.beginPath(); ctx.arc(tx, ty - 34, 72 * pulse, 0, Math.PI * 2); ctx.fill();
+        drawPaintedArchway(ctx, tx, ty + 10, 96, 98, {
+          type: 'dark',
+          glowColor: 'rgba(34, 197, 94, 0.4)',
+          label: 'SECRET FOREST DUNGEON!',
+          labelColor: '#bbf7d0',
+          labelBorder: '#22c55e'
+        });
       }
       ctx.restore();
 
       // Left Exit Sign back to Playground
-      ctx.fillStyle = '#3b2414'; ctx.fillRect(62, 290, 8, 48);
-      ctx.fillStyle = '#e3b87d'; ctx.strokeStyle = '#291406'; ctx.lineWidth = 1.6;
-      roundRect(ctx, 18, 292, 96, 22, 4); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#291406'; ctx.font = 'bold 10px Trebuchet MS'; ctx.textAlign = 'center';
-      ctx.fillText('<- PLAYGROUND', 66, 307);
+      drawPaintedSignpost(ctx, 68, 344, 'PLAYGROUND', { dir: -1, scale: 0.96, fontSize: 9.2 });
 
       drawDustMotes(ctx, time, 20, 'rgba(220, 252, 231, 0.58)', 380);
       drawCinematicVignette(ctx, 0.18);
@@ -4279,30 +4298,23 @@
     }
 
     // Right Door (Back)
-    ctx.fillStyle = '#07120c';
-    ctx.beginPath(); ctx.ellipse(895, 232, 48, 66, 0, Math.PI, 0); ctx.lineTo(943, 276); ctx.lineTo(847, 276); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#bbf7d0';
-    ctx.font = 'bold 11px Trebuchet MS';
-    ctx.textAlign = 'center';
-    ctx.fillText(roomId === 'forest_1' ? 'FOREST ->' : 'BACK ->', 895, 158);
+    drawPaintedArchway(ctx, 895, 280, 108, 122, {
+      type: 'dark',
+      label: roomId === 'forest_1' ? 'FOREST ->' : 'BACK ->',
+      labelColor: '#bbf7d0',
+      labelBorder: '#22c55e'
+    });
 
     // Left Gate (Next Room)
     if (!isBoss) {
       const cleared = state.dungeonCleared && state.dungeonCleared[roomId];
-      ctx.fillStyle = cleared ? '#091f14' : '#12261b';
-      ctx.beginPath(); ctx.ellipse(68, 232, 48, 66, 0, Math.PI, 0); ctx.lineTo(116, 276); ctx.lineTo(20, 276); ctx.closePath(); ctx.fill();
-      if (!cleared) {
-        ctx.strokeStyle = '#86efac';
-        ctx.lineWidth = 4;
-        for (let bx = 34; bx <= 102; bx += 17) {
-          ctx.beginPath(); ctx.moveTo(bx, 176); ctx.lineTo(bx, 275); ctx.stroke();
-        }
-        ctx.fillStyle = '#fda4af';
-        ctx.fillText('CLEAR ROOM!', 68, 156);
-      } else {
-        ctx.fillStyle = '#86efac';
-        ctx.fillText('<- FOREST BOSS', 68, 156);
-      }
+      drawPaintedArchway(ctx, 68, 280, 108, 122, {
+        type: cleared ? 'dark' : 'sealed',
+        glowColor: cleared ? 'rgba(34, 197, 94, 0.32)' : null,
+        label: cleared ? '<- FOREST BOSS' : 'CLEAR ROOM!',
+        labelColor: cleared ? '#86efac' : '#fda4af',
+        labelBorder: cleared ? '#22c55e' : '#f43f5e'
+      });
     }
 
     // Golden Warp Portal to House Workbench after beating the Rolling Forest Boss!
@@ -4535,14 +4547,8 @@
     // 1) STARTING LITTLE PLATFORM (Your safe starting pad — cleanly above bottom combat buttons!)
     drawPlatform(414, 318, 132, 46, 'START PAD (SAFE)', '#38bdf8');
 
-    // Small Exit Badge neatly in the bottom-right corner back up to Savannah Village!
-    ctx.save();
-    ctx.fillStyle = 'rgba(24, 8, 34, 0.92)';
-    roundRect(ctx, 822, 368, 114, 34, 6); ctx.fill();
-    ctx.strokeStyle = '#fb7185'; ctx.lineWidth = 1.8; ctx.stroke();
-    ctx.fillStyle = '#ffe4e6'; ctx.font = 'bold 11px Trebuchet MS'; ctx.textAlign = 'center';
-    ctx.fillText('VILLAGE ->', 879, 389);
-    ctx.restore();
+    // Rustic Signpost in the bottom-right corner back up to Savannah Village!
+    drawPaintedSignpost(ctx, 880, 408, 'VILLAGE', { dir: 1, scale: 0.9, fontSize: 10.5, labelColor: '#ffe4e6' });
 
     drawDustMotes(ctx, time, 28, 'rgba(251, 146, 60, 0.55)', 395);
     drawCinematicVignette(ctx, 0.25);

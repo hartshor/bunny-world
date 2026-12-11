@@ -3335,7 +3335,19 @@
         // Check dungeon enemies first!
         if (BunnyWorldData.isDungeonRoom(this.state.room)) {
           for (const e of this.state.dungeonEnemies) {
-            const isBigBoss = e.type === 'boss' || e.type === 'slide_boss' || e.type === 'savannah_boss' || e.type === 'apple_tree' || e.type === 'forest_boss' || e.type === 'dragon_boss' || e.type === 'evil_bunny_boss';
+            if (e.type === 'evil_bunny_boss') {
+              // Keep Killer Bunny's click hitbox tight on his body so clicking the floor/pads to run never mis-triggers a slash!
+              if (y >= 274) continue; // Clicking Second Pad or Start Pad always lets the player run to safety
+              const radX = 30;
+              const hTop = 88;
+              const hBot = 4;
+              if (x >= e.x - radX && x <= e.x + radX && y >= e.y - hTop && y <= e.y + hBot) {
+                this.hoveredEnemy = e;
+                return;
+              }
+              continue;
+            }
+            const isBigBoss = e.type === 'boss' || e.type === 'slide_boss' || e.type === 'savannah_boss' || e.type === 'apple_tree' || e.type === 'forest_boss' || e.type === 'dragon_boss';
             const radX = e.type === 'dragon_boss' ? 86 : isBigBoss ? 68 : (e.type === 'spider' || e.type === 'bedbug') ? 38 : 38;
             const hTop = e.type === 'dragon_boss' ? 150 : isBigBoss ? 174 : (e.type === 'spider' || e.type === 'bedbug') ? 44 : (e.type === 'slime' || e.type === 'hyena' || e.type === 'scorpion' || e.type === 'arctic_fox' || e.type === 'forest_mini') ? 74 : 105;
             if (x >= e.x - radX && x <= e.x + radX && y >= e.y - hTop && y <= e.y + 18) {

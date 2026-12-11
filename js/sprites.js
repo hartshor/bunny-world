@@ -37,7 +37,16 @@
     sprite_apple_tree: 'assets/sprite_apple_tree.png',
     sprite_slide_boss: 'assets/sprite_slide_boss.png',
     sprite_forest_boss: 'assets/sprite_forest_boss.png',
-    sprite_werewolf: 'assets/sprite_werewolf.png'
+    sprite_werewolf: 'assets/sprite_werewolf.png',
+    sprite_shop_counter: 'assets/sprite_shop_counter.png',
+    sprite_pedestal: 'assets/sprite_pedestal.png',
+    sprite_snack_jar: 'assets/sprite_snack_jar.png',
+    sprite_sign_arrow: 'assets/sprite_sign_arrow.png',
+    sprite_secret_stairs: 'assets/sprite_secret_stairs.png',
+    sprite_evil_stairs: 'assets/sprite_evil_stairs.png',
+    sprite_stone_arch: 'assets/sprite_stone_arch.png',
+    sprite_sealed_gate: 'assets/sprite_sealed_gate.png',
+    sprite_sunlit_arch: 'assets/sprite_sunlit_arch.png'
   };
 
   const cache = {};
