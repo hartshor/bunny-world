@@ -5064,11 +5064,14 @@
     const cheatInput = document.getElementById('cheat-input');
     const cheatStatus = document.getElementById('cheat-status');
     const btnStart = document.getElementById('btn-start-game');
+    const btnStartFullscreen = document.getElementById('btn-start-fullscreen');
     const btnHint = document.getElementById('btn-hint');
     const btnCheats = document.getElementById('btn-cheats');
     const btnTouchpad = document.getElementById('btn-touchpad');
     const btnFullscreen = document.getElementById('btn-fullscreen');
+    const btnMobileFullscreen = document.getElementById('btn-mobile-fullscreen');
     const btnExitFullscreen = document.getElementById('btn-exit-fullscreen');
+    const rotateHint = document.getElementById('rotate-hint');
     const btnCheatClose = document.getElementById('btn-cheat-close');
     const btnCheatApply = document.getElementById('btn-cheat-apply');
     const btnMusic = document.getElementById('btn-music');
@@ -5109,36 +5112,100 @@
       });
     }
 
-    // ==================== FULL SCREEN MODE (NATIVE API + MOBILE FALLBACK) ====================
+    // ==================== FULL SCREEN MODE (NATIVE API + AUTO-LANDSCAPE + MOBILE FALLBACK) ====================
     let isFullscreenMode = false;
+    let rotateHintTimer = null;
+    const hideRotateHint = () => {
+      if (rotateHintTimer) {
+        clearTimeout(rotateHintTimer);
+        rotateHintTimer = null;
+      }
+      if (rotateHint) rotateHint.classList.add('hidden');
+    };
+    const maybeShowRotateHint = () => {
+      if (!rotateHint || !isFullscreenMode) return;
+      if (window.innerHeight > window.innerWidth && window.innerWidth <= 860) {
+        rotateHint.classList.remove('hidden');
+        if (rotateHintTimer) clearTimeout(rotateHintTimer);
+        rotateHintTimer = setTimeout(() => {
+          if (rotateHint) rotateHint.classList.add('hidden');
+          rotateHintTimer = null;
+        }, 3600);
+      } else {
+        hideRotateHint();
+      }
+    };
+
     const syncFullscreenUI = (active) => {
       isFullscreenMode = Boolean(active);
       document.body.classList.toggle('is-fullscreen', isFullscreenMode);
       if (btnFullscreen) {
         btnFullscreen.classList.toggle('active', isFullscreenMode);
-        btnFullscreen.textContent = isFullscreenMode ? 'Exit Full' : 'Fullscreen';
+        btnFullscreen.innerHTML = isFullscreenMode ? '&#x2715; Exit Full' : '&#x26F6; Full Screen';
       }
       if (btnExitFullscreen) {
         btnExitFullscreen.classList.toggle('hidden', !isFullscreenMode);
       }
+      if (!isFullscreenMode) hideRotateHint();
+    };
+
+    const tryLockLandscape = () => {
+      try {
+        if (screen.orientation && typeof screen.orientation.lock === 'function') {
+          const p = screen.orientation.lock('landscape');
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        }
+      } catch (err) {}
     };
 
     const enterFullscreenMode = () => {
-      syncFullscreenUI(true);
-      const docEl = document.documentElement;
-      const req = docEl.requestFullscreen || docEl.webkitRequestFullscreen || docEl.msRequestFullscreen;
-      if (req) {
+      // Request native Fullscreen synchronously inside the tap/click gesture first!
+      const targets = [document.documentElement, document.getElementById('game-shell'), document.body].filter(Boolean);
+      for (const el of targets) {
+        const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+        if (!req) continue;
         try {
-          const p = req.call(docEl, { navigationUI: 'hide' });
-          if (p && typeof p.catch === 'function') p.catch(() => {});
+          const p = el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : req.call(el);
+          if (p && typeof p.then === 'function') {
+            p.then(() => {
+              tryLockLandscape();
+              setTimeout(maybeShowRotateHint, 350);
+            }).catch(() => {
+              // Retry without options object for older mobile browsers
+              try {
+                const p2 = req.call(el);
+                if (p2 && typeof p2.then === 'function') {
+                  p2.then(() => {
+                    tryLockLandscape();
+                    setTimeout(maybeShowRotateHint, 350);
+                  }).catch(() => {});
+                }
+              } catch (e2) {}
+            });
+          } else {
+            tryLockLandscape();
+          }
+          break;
         } catch (err) {
-          // CSS fullscreen fallback remains active (e.g. iOS Safari)
+          try {
+            req.call(el);
+            tryLockLandscape();
+            break;
+          } catch (e2) {}
         }
       }
+      syncFullscreenUI(true);
+      try { window.scrollTo(0, 1); } catch (err) {}
+      setTimeout(maybeShowRotateHint, 450);
     };
 
     const exitFullscreenMode = () => {
       syncFullscreenUI(false);
+      try {
+        if (screen.orientation && typeof screen.orientation.unlock === 'function') {
+          screen.orientation.unlock();
+        }
+      } catch (err) {}
       const nativeFs = document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement;
       if (nativeFs) {
         const exitFn = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
@@ -5151,24 +5218,41 @@
       }
     };
 
+    const handleFullscreenToggle = (btnEl) => {
+      if (isFullscreenMode) exitFullscreenMode();
+      else enterFullscreenMode();
+      BunnyAudio.play('click');
+      if (btnEl) btnEl.blur();
+      if (!engine.isTouchDevice) canvas.focus();
+    };
+
     if (btnFullscreen) {
-      btnFullscreen.addEventListener('click', () => {
+      btnFullscreen.addEventListener('click', () => handleFullscreenToggle(btnFullscreen));
+    }
+
+    if (btnMobileFullscreen) {
+      btnMobileFullscreen.addEventListener('click', () => {
+        engine.isTouchDevice = true;
+        enterFullscreenMode();
         BunnyAudio.play('click');
-        if (isFullscreenMode) exitFullscreenMode();
-        else enterFullscreenMode();
-        btnFullscreen.blur();
-        canvas.focus();
+        btnMobileFullscreen.blur();
       });
     }
 
     if (btnExitFullscreen) {
       btnExitFullscreen.addEventListener('click', () => {
-        BunnyAudio.play('click');
         exitFullscreenMode();
+        BunnyAudio.play('click');
         btnExitFullscreen.blur();
-        canvas.focus();
+        if (!engine.isTouchDevice) canvas.focus();
       });
     }
+
+    window.addEventListener('resize', () => {
+      if (isFullscreenMode && window.innerWidth >= window.innerHeight) {
+        hideRotateHint();
+      }
+    });
 
     const onNativeFullscreenChange = () => {
       const nativeFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement);
@@ -5407,6 +5491,15 @@
       refocusCanvas(btnStart);
       engine.startGame();
     });
+
+    if (btnStartFullscreen) {
+      btnStartFullscreen.addEventListener('click', () => {
+        overlay.classList.add('hidden');
+        enterFullscreenMode();
+        btnStartFullscreen.blur();
+        engine.startGame();
+      });
+    }
 
     btnHint.addEventListener('click', () => {
       refocusCanvas(btnHint);

@@ -7,7 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#141026" />
   <title>BunnyWorld — A Palm-Tree Puzzle Adventure</title>
-  <link rel="stylesheet" href="style.css?v=25" />
+  <link rel="stylesheet" href="style.css?v=26" />
 </head>
 <body>
   <div id="game-shell">
@@ -17,10 +17,10 @@
         <h1>BunnyWorld</h1>
       </div>
       <div class="controls-bar">
+        <button id="btn-fullscreen" type="button" title="Toggle Full Screen Mode">&#x26F6; Full Screen</button>
         <button id="btn-hint" type="button" title="Get a helpful hint">Hint</button>
         <button id="btn-cheats" type="button" title="Enter Cheat Codes or Warp to Bosses">Cheats</button>
         <button id="btn-touchpad" type="button" title="Toggle On-Screen Mobile Touch Controls">Touch Pad</button>
-        <button id="btn-fullscreen" type="button" title="Toggle Full Screen Mode">Fullscreen</button>
         <button id="btn-music" type="button" title="Toggle Music">Music: On</button>
         <button id="btn-sfx" type="button" title="Toggle Sound Effects">SFX: On</button>
         <button id="btn-replay-intro" type="button" title="Replay Intro Cinematic">Replay Intro</button>
@@ -29,6 +29,7 @@
     </header>
 
     <button id="btn-exit-fullscreen" type="button" class="hidden" title="Exit Full Screen Mode" aria-label="Exit Fullscreen">&#x2715; Exit Full</button>
+    <div id="rotate-hint" class="hidden" role="status">&#x21BB; Rotate phone sideways for biggest Full Screen!</div>
 
     <div id="play-stage">
       <main id="canvas-wrap">
@@ -43,7 +44,10 @@
               brew a potion that accidentally turns it <strong>EVIL</strong>, craft an Iron Sword &amp; buy a Knight Shield,
               and conquer the Cave, Slide, Savannah, Secret Forest, AND Inside-the-Workbench Dungeons!
             </p>
-            <button id="btn-start-game" type="button">Play Game</button>
+            <div class="start-btn-row">
+              <button id="btn-start-game" type="button">Play Game</button>
+              <button id="btn-start-fullscreen" type="button">&#x26F6; Play Full Screen</button>
+            </div>
             <div class="mini-controls">
               <span><strong>Desktop:</strong> Click / WASD + C (Sprint) / Space, E, R, T, G / Right-Click &amp; Shift (Block)</span>
               <span><strong>Phone / Touch:</strong> Tap scene &amp; word bubbles, or use the on-screen Joystick &amp; Combat Buttons!</span>
@@ -77,6 +81,8 @@
           </div>
         </div>
       </main>
+
+      <button id="btn-mobile-fullscreen" type="button" aria-label="Enter Full Screen Mode">&#x26F6; TAP FOR FULL SCREEN</button>
 
       <section id="touch-controls" class="hidden" aria-label="Mobile Touch Controls">
         <div class="touch-left">
@@ -112,10 +118,10 @@
     </footer>
   </div>
 
-  <script src="js/sprites.js?v=25"></script>
-  <script src="js/audio.js?v=25"></script>
-  <script src="js/art.js?v=25"></script>
-  <script src="js/world.js?v=25"></script>
-  <script src="js/engine.js?v=25"></script>
+  <script src="js/sprites.js?v=26"></script>
+  <script src="js/audio.js?v=26"></script>
+  <script src="js/art.js?v=26"></script>
+  <script src="js/world.js?v=26"></script>
+  <script src="js/engine.js?v=26"></script>
 </body>
 </html>
