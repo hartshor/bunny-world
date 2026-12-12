@@ -1283,6 +1283,190 @@
         this.queueSpeech('player', 'THE KILLER BUNNY BOSS!! He\'s standing right in front of the second pad, breathing FIRE while running around the corners!');
         this.queueSpeech('player', 'Watch out when he rounds the right corner in front of you — his fire will hit the second pad! Wait until he\'s on the OTHER SIDE, get in the MIDDLE, SLASH him with your Sword, and GET OUT OF THE WAY when he notices you! Do that 10 TIMES!');
       }
+
+      // At NIGHTTIME, monsters & bosses sneak into your house and use the Cloner 3000 to duplicate themselves!
+      this.syncNightClones(true);
+    }
+
+    createNightCloneFor(e) {
+      const clone = Object.assign({}, e, {
+        id: `${e.id}_night_clone`,
+        name: `${e.name} (Night Clone)`,
+        isNightClone: true,
+        cloneOfId: e.id,
+        hitFlash: 0.25,
+        stunTimer: 0
+      });
+
+      if (e.type === 'evil_bunny_boss') {
+        const corners = [
+          { x: 245, y: 256 },
+          { x: 245, y: 164 },
+          { x: 715, y: 164 },
+          { x: 715, y: 256 },
+          { x: 480, y: 256 }
+        ];
+        clone.cornerIdx = ((e.cornerIdx || 0) + 2) % corners.length;
+        clone.x = corners[clone.cornerIdx].x;
+        clone.y = corners[clone.cornerIdx].y;
+        clone.state = 'patrol';
+        clone.timer = 0;
+        clone.fireActive = true;
+      } else if (e.type === 'dragon_boss') {
+        clone.circleAngle = (e.circleAngle || 0) + Math.PI;
+        clone.x = 480 + Math.cos(clone.circleAngle) * 240;
+        clone.y = 210 + Math.sin(clone.circleAngle) * 42;
+        clone.state = 'circle';
+        clone.swoopTimer = (e.swoopTimer || 4.0) + 2.2;
+        clone.fireTimer = (e.fireTimer || 1.6) + 0.9;
+        clone.frozenTimer = 0;
+        clone.frozenHitsLeft = 0;
+      } else if (e.type === 'forest_boss') {
+        clone.orbitAngle = (e.orbitAngle || Math.PI) + Math.PI;
+        clone.x = 480 + Math.cos(clone.orbitAngle) * 240;
+        clone.y = 335 + Math.sin(clone.orbitAngle) * 48;
+        clone.state = 'rolling';
+        clone.timer = 0.8;
+      } else if (e.type === 'boss' || e.type === 'slide_boss' || e.type === 'savannah_boss' || e.type === 'apple_tree') {
+        clone.x = e.x < 460 ? Math.min(700, e.x + 135) : Math.max(190, e.x - 135);
+        clone.y = Math.max(306, Math.min(386, e.y + (e.y > 350 ? -24 : 24)));
+        clone.state = e.type === 'apple_tree' ? 'idle' : 'chase';
+        clone.timer = (e.timer || 1.2) + 0.75;
+        clone.frozenTimer = 0;
+        clone.frozenHitsLeft = 0;
+        clone.dartStunTimer = 0;
+        clone.dartHitsLeft = 0;
+      } else {
+        clone.x = Math.max(150, Math.min(740, e.x + (e.x < 460 ? 64 : -64)));
+        clone.y = Math.max(304, Math.min(392, e.y + (e.y > 348 ? -22 : 22)));
+        clone.state = e.type === 'plant' ? 'idle' : 'chase';
+        clone.timer = (e.timer || 1.0) + 0.55;
+      }
+      return clone;
+    }
+
+    syncNightClones(justSpawnedRoom) {
+      const s = this.state;
+      if (!BunnyWorldData.isDungeonRoom(s.room) || s.mode !== 'play') return;
+      if (!BunnyArt.getDayNightInfo) return;
+      const dn = BunnyArt.getDayNightInfo(s.dayNightTime);
+
+      if (dn.isNight) {
+        let spawnedAny = false;
+        const originals = s.dungeonEnemies.filter((e) => !e.isNightClone && e.type !== 'forest_mini');
+        for (const orig of originals) {
+          if (orig.nightCloneDefeated) continue;
+          const alreadyHasClone = s.dungeonEnemies.some((c) => c.isNightClone && c.cloneOfId === orig.id);
+          if (alreadyHasClone) continue;
+          const clone = this.createNightCloneFor(orig);
+          s.dungeonEnemies.push(clone);
+          this.spawnParticles(clone.x, clone.y - 46, 'spark', 14);
+          this.spawnParticles(clone.x, clone.y - 46, 'magic', 12);
+          spawnedAny = true;
+        }
+        if (spawnedAny) {
+          if (!justSpawnedRoom) {
+            BunnyAudio.play('zap');
+            s.screenShake = Math.max(s.screenShake, 0.25);
+          }
+          if (!s.flags.nightCloneExplained) {
+            s.flags.nightCloneExplained = true;
+            this.queueSpeech('player', 'WHOA!! It\'s NIGHTTIME — the monsters snuck into my house and used the CLONER 3000 to duplicate themselves! Wait for DAYTIME and the clones will vanish — or battle BOTH!!');
+          }
+        }
+      } else {
+        // Daytime: clear nightCloneDefeated flags and vanish all Night Clones!
+        for (const e of s.dungeonEnemies) {
+          if (!e.isNightClone && e.nightCloneDefeated) e.nightCloneDefeated = false;
+        }
+        let vanishedAny = false;
+        let lastX = 480;
+        let lastY = 344;
+        for (let i = s.dungeonEnemies.length - 1; i >= 0; i--) {
+          const e = s.dungeonEnemies[i];
+          if (e.isNightClone) {
+            lastX = Math.max(150, Math.min(780, e.x));
+            lastY = Math.max(310, Math.min(378, e.y - 10));
+            this.spawnParticles(e.x, e.y - 46, 'magic', 20);
+            this.spawnParticles(e.x, e.y - 46, 'spark', 12);
+            s.dungeonEnemies.splice(i, 1);
+            vanishedAny = true;
+          }
+        }
+        if (vanishedAny) {
+          BunnyAudio.play('magic');
+          if (!s.flags.dayCloneVanishExplained) {
+            s.flags.dayCloneVanishExplained = true;
+            this.queueSpeech('player', 'YES!! Daytime is back — the Cloner 3000 Night Clones vanished into thin air!');
+          }
+          if (s.dungeonEnemies.length === 0) {
+            this.completeDungeonRoom(lastX, lastY);
+          }
+        }
+      }
+    }
+
+    markNightCloneDefeated(e) {
+      if (!e || !e.isNightClone || !e.cloneOfId) return;
+      const orig = this.state.dungeonEnemies.find((en) => en.id === e.cloneOfId);
+      if (orig) orig.nightCloneDefeated = true;
+    }
+
+    completeDungeonRoom(dropX, dropY) {
+      const s = this.state;
+      if (s.dungeonEnemies.length > 0) return;
+      if (s.room === 'dungeon_3') {
+        this.startGiantBunnyCutscene();
+        return;
+      }
+      if (s.room === 'slide_4') {
+        this.startSavannahTauntCutscene();
+        return;
+      }
+      if (s.room === 'savannah_3') {
+        this.startForestTauntCutscene();
+        return;
+      }
+      if (s.room === 'forest_2') {
+        this.startWorkbenchTauntCutscene();
+        return;
+      }
+      if (s.room === 'wb_2') {
+        this.startFinalLairTauntCutscene();
+        return;
+      }
+      if (s.room === 'evil_bunny_lair') {
+        this.startGrandVictoryCutscene();
+        return;
+      }
+
+      s.dungeonCleared[s.room] = true;
+      BunnyAudio.play('potion');
+      if (s.room === 'dungeon_spider' && !s.inventory.includes('bow')) {
+        s.bowPickup = { x: dropX, y: dropY };
+        this.queueSpeech('player', 'WOOHOO!! The Mini Spiders dropped a BOW & ARROWS!! Grab it before entering the Boss Lair!');
+      } else if (s.room === 'savannah_fox' && !s.inventory.includes('reflect_shield')) {
+        s.reflectShieldPickup = { x: 460, y: 16, targetY: 344, vy: 430, falling: true };
+        s.screenShake = 0.4;
+        BunnyAudio.play('secret');
+        this.spawnParticles(460, 24, 'spark', 18);
+        this.queueSpeech('player', 'WHOA!! A gleaming REFLECT SHIELD just broke loose and FELL FROM THE CEILING!! Pick it up before entering the Final Boss Sanctum!');
+      } else if (s.room === 'forest_1') {
+        this.addItem('boomerang');
+        BunnyAudio.play('pickup');
+        BunnyAudio.play('boomerang');
+        this.queueSpeech('player', 'WOOHOO!! Defeated the Apple-Launching Tree — a FOREST BOOMERANG just appeared right in my inventory!! Press T (or click 🪃 BOOMERANG) to throw it — head left to the Boss Room!');
+      } else if (s.room === 'wb_1' && !s.inventory.includes('water_gun')) {
+        s.waterGunPickup = { x: dropX, y: dropY };
+        BunnyAudio.play('water');
+        this.spawnParticles(dropX, dropY, 'magic', 22);
+        this.queueSpeech('player', 'WOOHOO!! All Bed Bugs defeated — they dropped a pressurized WATER GUN!! Pick it up before entering the Flying Dragon Boss Lair!');
+      } else if (s.room === 'slide_3') {
+        BunnyAudio.play('chest');
+        this.queueSpeech('player', 'AWESOME!! All Mini Slime Bosses defeated! A golden TREASURE CHEST appeared — OPEN it to get the Slide Darts!');
+      } else {
+        this.queueSpeech('player', 'AWESOME!! Room cleared! The gate on the left unlocked!');
+      }
     }
 
     shootWaterGun() {
@@ -1297,14 +1481,15 @@
       let vx = p.facing * 520;
       let vy = -120;
       if (s.dungeonEnemies.length > 0) {
-        const dragon = s.dungeonEnemies.find((en) => en.type === 'dragon_boss');
-        let best = dragon || s.dungeonEnemies[0];
-        if (!dragon) {
-          let bestD = Infinity;
-          for (const e of s.dungeonEnemies) {
-            const d = Math.hypot(e.x - p.x, e.y - p.y);
-            if (d < bestD) { bestD = d; best = e; }
-          }
+        const dragons = s.dungeonEnemies.filter((en) => en.type === 'dragon_boss');
+        const pool = dragons.length > 0
+          ? (dragons.some((d) => !(d.frozenTimer > 0)) ? dragons.filter((d) => !(d.frozenTimer > 0)) : dragons)
+          : s.dungeonEnemies;
+        let best = pool[0];
+        let bestD = Infinity;
+        for (const e of pool) {
+          const d = Math.hypot(e.x - p.x, e.y - p.y);
+          if (d < bestD) { bestD = d; best = e; }
         }
         const tx = best.x;
         const ty = best.type === 'dragon_boss' ? best.y - 68 : best.type === 'bedbug' ? best.y - 16 : best.y - 48;
@@ -1339,14 +1524,13 @@
       let vx = p.facing * 450;
       let vy = 0;
       if (s.dungeonEnemies.length > 0) {
-        const rollingBoss = s.dungeonEnemies.find((en) => en.type === 'forest_boss' && en.state === 'rolling');
-        let best = rollingBoss || s.dungeonEnemies[0];
-        if (!rollingBoss) {
-          let bestD = Infinity;
-          for (const e of s.dungeonEnemies) {
-            const d = Math.hypot(e.x - p.x, e.y - p.y);
-            if (d < bestD) { bestD = d; best = e; }
-          }
+        const rollingBosses = s.dungeonEnemies.filter((en) => en.type === 'forest_boss' && en.state === 'rolling');
+        const pool = rollingBosses.length > 0 ? rollingBosses : s.dungeonEnemies;
+        let best = pool[0];
+        let bestD = Infinity;
+        for (const e of pool) {
+          const d = Math.hypot(e.x - p.x, e.y - p.y);
+          if (d < bestD) { bestD = d; best = e; }
         }
         const tx = best.x;
         const ty = best.type === 'forest_boss' ? best.y - 48 : best.type === 'apple_tree' ? best.y - 80 : best.y - 36;
@@ -1383,9 +1567,11 @@
       let vx = p.facing * 460;
       let vy = 0;
       if (s.dungeonEnemies.length > 0) {
-        let best = s.dungeonEnemies[0];
+        const frozenDragons = s.dungeonEnemies.filter((en) => en.type === 'dragon_boss' && en.frozenTimer > 0);
+        const pool = frozenDragons.length > 0 ? frozenDragons : s.dungeonEnemies;
+        let best = pool[0];
         let bestD = Infinity;
-        for (const e of s.dungeonEnemies) {
+        for (const e of pool) {
           const d = Math.hypot(e.x - p.x, e.y - p.y);
           if (d < bestD) {
             bestD = d;
@@ -1434,9 +1620,11 @@
       let vx = p.facing * 430;
       let vy = 0;
       if (s.dungeonEnemies.length > 0) {
-        let best = s.dungeonEnemies[0];
+        const frozenDragons = s.dungeonEnemies.filter((en) => en.type === 'dragon_boss' && en.frozenTimer > 0);
+        const pool = frozenDragons.length > 0 ? frozenDragons : s.dungeonEnemies;
+        let best = pool[0];
         let bestD = Infinity;
-        for (const e of s.dungeonEnemies) {
+        for (const e of pool) {
           const d = Math.hypot(e.x - p.x, e.y - p.y);
           if (d < bestD) {
             bestD = d;
@@ -1520,9 +1708,15 @@
             this.spawnParticles(e.x, e.y - 62, 'magic', 22);
             this.spawnParticles(e.x, e.y - 62, 'spark', 14);
             if (e.hp <= 0) {
+              this.markNightCloneDefeated(e);
               s.dungeonEnemies.splice(i, 1);
-              this.startGrandVictoryCutscene();
-              return true;
+              BunnyAudio.play('enemy_die');
+              if (s.dungeonEnemies.length === 0) {
+                this.completeDungeonRoom(e.x, e.y);
+                return true;
+              }
+              this.queueSpeech('player', e.isNightClone ? 'BOOM!! Night Clone shattered! Now finish the REAL Killer Bunny!' : 'Got one — watch out for the Night Clone (or survive until Daytime)!');
+              continue;
             }
             // HE NOTICES YOU!! Turns to lock onto you and blasts FIRE so you have to GET OUT OF THE WAY!
             e.state = 'noticed_warn';
@@ -1577,9 +1771,15 @@
             this.spawnParticles(e.x, e.y - 84, 'magic', 16);
 
             if (e.hp <= 0) {
+              this.markNightCloneDefeated(e);
               s.dungeonEnemies.splice(i, 1);
-              this.startForestTauntCutscene();
-              return true;
+              BunnyAudio.play('enemy_die');
+              if (s.dungeonEnemies.length === 0) {
+                this.completeDungeonRoom(e.x, e.y);
+                return true;
+              }
+              this.queueSpeech('player', e.isNightClone ? 'BOOM!! Savannah Lion Night Clone down! Now finish the real one!' : 'One Lion Boss down — finish the Night Clone or hold out until Daytime!');
+              continue;
             }
 
             if (e.frozenHitsLeft <= 0) {
@@ -1611,9 +1811,15 @@
             this.spawnParticles(e.x, e.y - 78, 'magic', 16);
 
             if (e.hp <= 0) {
+              this.markNightCloneDefeated(e);
               s.dungeonEnemies.splice(i, 1);
-              this.startSavannahTauntCutscene();
-              return true;
+              BunnyAudio.play('enemy_die');
+              if (s.dungeonEnemies.length === 0) {
+                this.completeDungeonRoom(e.x, e.y);
+                return true;
+              }
+              this.queueSpeech('player', e.isNightClone ? 'BOOM!! Slide Boss Night Clone down! Now finish the real one!' : 'One Slide Boss down — finish the Night Clone or hold out until Daytime!');
+              continue;
             }
 
             if (e.dartHitsLeft <= 0) {
@@ -1644,9 +1850,15 @@
             this.spawnParticles(e.x, e.y - 75, 'magic', 16);
 
             if (e.hp <= 0) {
+              this.markNightCloneDefeated(e);
               s.dungeonEnemies.splice(i, 1);
-              this.startGiantBunnyCutscene();
-              return true;
+              BunnyAudio.play('enemy_die');
+              if (s.dungeonEnemies.length === 0) {
+                this.completeDungeonRoom(e.x, e.y);
+                return true;
+              }
+              this.queueSpeech('player', e.isNightClone ? 'BOOM!! Cave Monster Night Clone down! Now finish the real one!' : 'One Cave Monster down — finish the Night Clone or hold out until Daytime!');
+              continue;
             }
 
             if (e.frozenHitsLeft <= 0) {
@@ -1696,9 +1908,13 @@
       const s = this.state;
       const e = s.dungeonEnemies[index];
       if (!e) return;
+      this.markNightCloneDefeated(e);
       if (e.type === 'evil_bunny_boss') {
         s.dungeonEnemies.splice(index, 1);
-        this.startGrandVictoryCutscene();
+        BunnyAudio.play('enemy_die');
+        if (s.dungeonEnemies.length === 0) {
+          this.completeDungeonRoom(e.x, e.y);
+        }
         return;
       }
       BunnyAudio.play('enemy_die');
@@ -1715,54 +1931,40 @@
       if (e.type === 'forest_mini' && s.room === 'forest_2') {
         const anyMinisLeft = s.dungeonEnemies.some((en) => en.type === 'forest_mini');
         if (!anyMinisLeft) {
-          const fb = s.dungeonEnemies.find((en) => en.type === 'forest_boss');
-          if (fb) {
+          const ceilingBosses = s.dungeonEnemies.filter((en) => en.type === 'forest_boss' && (en.state === 'ceiling' || en.state === 'spitting'));
+          const targets = ceilingBosses.length > 0 ? ceilingBosses : s.dungeonEnemies.filter((en) => en.type === 'forest_boss');
+          let droppedAny = false;
+          for (const fb of targets) {
             fb.hp = Math.max(0, fb.hp - 1);
             fb.hitFlash = 0.3;
             this.spawnParticles(fb.x, fb.y, 'magic', 24);
             if (fb.hp <= 0) {
+              this.markNightCloneDefeated(fb);
               const fbIdx = s.dungeonEnemies.indexOf(fb);
               if (fbIdx >= 0) s.dungeonEnemies.splice(fbIdx, 1);
-              this.startWorkbenchTauntCutscene();
-              return;
+            } else {
+              fb.state = 'dropping';
+              fb.orbitSpeed = Math.min(3.3, (fb.orbitSpeed || 2.35) + 0.18);
+              droppedAny = true;
             }
-            fb.state = 'dropping';
-            fb.orbitSpeed = Math.min(3.3, (fb.orbitSpeed || 2.35) + 0.18);
+          }
+          if (s.dungeonEnemies.length === 0) {
+            this.completeDungeonRoom(dropX, dropY);
+            return;
+          }
+          if (droppedAny) {
+            const lead = targets.find((fb) => fb.hp > 0);
             BunnyAudio.play('roar');
-            this.queueSpeech('player', `Wave ${5 - fb.hp} of 5 cleared!! Watch out — he\'s dropping back down to roll around the poison pool! Dodge into the corners and throw the Boomerang!`);
+            if (lead) {
+              this.queueSpeech('player', `Wave ${5 - lead.hp} of 5 cleared!! Watch out — he\'s dropping back down to roll around the poison pool! Dodge into the corners and throw the Boomerang!`);
+            }
           }
         }
         return;
       }
 
       if (s.dungeonEnemies.length === 0) {
-        s.dungeonCleared[s.room] = true;
-        BunnyAudio.play('potion');
-        if (s.room === 'dungeon_spider' && !s.inventory.includes('bow')) {
-          s.bowPickup = { x: dropX, y: dropY };
-          this.queueSpeech('player', 'WOOHOO!! The Mini Spiders dropped a BOW & ARROWS!! Grab it before entering the Boss Lair!');
-        } else if (s.room === 'savannah_fox' && !s.inventory.includes('reflect_shield')) {
-          s.reflectShieldPickup = { x: 460, y: 16, targetY: 344, vy: 430, falling: true };
-          s.screenShake = 0.4;
-          BunnyAudio.play('secret');
-          this.spawnParticles(460, 24, 'spark', 18);
-          this.queueSpeech('player', 'WHOA!! A gleaming REFLECT SHIELD just broke loose and FELL FROM THE CEILING!! Pick it up before entering the Final Boss Sanctum!');
-        } else if (s.room === 'forest_1') {
-          this.addItem('boomerang');
-          BunnyAudio.play('pickup');
-          BunnyAudio.play('boomerang');
-          this.queueSpeech('player', 'WOOHOO!! Defeated the Apple-Launching Tree — a FOREST BOOMERANG just appeared right in my inventory!! Press T (or click 🪃 BOOMERANG) to throw it — head left to the Boss Room!');
-        } else if (s.room === 'wb_1' && !s.inventory.includes('water_gun')) {
-          s.waterGunPickup = { x: dropX, y: dropY };
-          BunnyAudio.play('water');
-          this.spawnParticles(dropX, dropY, 'magic', 22);
-          this.queueSpeech('player', 'WOOHOO!! All Bed Bugs defeated — they dropped a pressurized WATER GUN!! Pick it up before entering the Flying Dragon Boss Lair!');
-        } else if (s.room === 'slide_3') {
-          BunnyAudio.play('chest');
-          this.queueSpeech('player', 'AWESOME!! All Mini Slime Bosses defeated! A golden TREASURE CHEST appeared — OPEN it to get the Slide Darts!');
-        } else {
-          this.queueSpeech('player', 'AWESOME!! Room cleared! The gate on the left unlocked!');
-        }
+        this.completeDungeonRoom(dropX, dropY);
       }
     }
 
@@ -1783,6 +1985,9 @@
         p.isBlocking = false;
         return;
       }
+
+      // Keep Cloner 3000 Night Clones synced live as Night falls or Day returns!
+      this.syncNightClones(false);
 
       // If player clicked an enemy, run into sword range and auto-slash!
       if (p.pendingEnemy) {
@@ -1961,10 +2166,16 @@
                 this.spawnParticles(e.x, e.y - 68, 'magic', 24);
                 this.spawnParticles(e.x, e.y - 68, 'spark', 14);
                 if (e.hp <= 0) {
+                  this.markNightCloneDefeated(e);
                   s.dungeonEnemies.splice(j, 1);
                   s.playerDarts.splice(i, 1);
-                  this.startFinalLairTauntCutscene();
-                  return;
+                  BunnyAudio.play('enemy_die');
+                  if (s.dungeonEnemies.length === 0) {
+                    this.completeDungeonRoom(e.x, e.y);
+                    return;
+                  }
+                  this.queueSpeech('player', e.isNightClone ? 'BOOM!! Dragon Night Clone shattered! Now finish the REAL Flying Dragon!' : 'One Dragon down — finish the Night Clone or hold out until Daytime!');
+                  break;
                 }
                 BunnyAudio.play('dragon');
                 this.queueSpeech('player', `DIRECT DART HIT (${e.hp} HP left)!! He DEFROZED right after 1 hit — squirt him with the WATER GUN (G) again!`);
@@ -2870,10 +3081,15 @@
                 BunnyAudio.play('enemy_hit');
                 this.spawnParticles(e.x, e.y - 84, 'magic', 24);
                 if (e.hp <= 0) {
+                  this.markNightCloneDefeated(e);
                   s.projectiles.splice(i, 1);
                   s.dungeonEnemies.splice(j, 1);
-                  this.startGrandVictoryCutscene();
-                  return;
+                  BunnyAudio.play('enemy_die');
+                  if (s.dungeonEnemies.length === 0) {
+                    this.completeDungeonRoom(e.x, e.y);
+                    return;
+                  }
+                  break;
                 }
               }
               break;
@@ -2894,7 +3110,13 @@
           if (shieldBlocksProj && pr.reflectable && s.inventory.includes('reflect_shield')) {
             pr.reflected = true;
             pr.life = 2.8;
-            const targetBoss = s.dungeonEnemies.find((en) => en.type === 'savannah_boss' || en.type === 'evil_bunny_boss');
+            const bossTargets = s.dungeonEnemies.filter((en) => en.type === 'savannah_boss' || en.type === 'evil_bunny_boss');
+            let targetBoss = null;
+            let bestBossD = Infinity;
+            for (const bt of bossTargets) {
+              const bd = Math.hypot(bt.x - pr.x, bt.y - pr.y);
+              if (bd < bestBossD) { bestBossD = bd; targetBoss = bt; }
+            }
             if (targetBoss) {
               const dx = targetBoss.x - pr.x;
               const dy = (targetBoss.y - 84) - pr.y;
@@ -4141,6 +4363,27 @@
         actors.push({
           y: e.y,
           draw: () => {
+            if (e.isNightClone) {
+              ctx.save();
+              const pulse = 0.85 + Math.sin(this.time * 7 + e.x * 0.05) * 0.15;
+              const isBossType = e.type === 'boss' || e.type === 'slide_boss' || e.type === 'savannah_boss' || e.type === 'forest_boss' || e.type === 'dragon_boss' || e.type === 'evil_bunny_boss' || e.type === 'apple_tree';
+              const rx = isBossType ? 54 : 30;
+              const ry = isBossType ? 15 : 9;
+              const cg = ctx.createRadialGradient(e.x, e.y + 2, 4, e.x, e.y + 2, rx * pulse);
+              cg.addColorStop(0, 'rgba(34, 211, 238, 0.55)');
+              cg.addColorStop(0.65, 'rgba(56, 189, 248, 0.24)');
+              cg.addColorStop(1, 'rgba(34, 211, 238, 0)');
+              ctx.fillStyle = cg;
+              ctx.beginPath();
+              ctx.ellipse(e.x, e.y + 2, rx * pulse, ry * pulse, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.strokeStyle = 'rgba(103, 232, 249, 0.75)';
+              ctx.lineWidth = 1.8;
+              ctx.beginPath();
+              ctx.ellipse(e.x, e.y + 2, rx * 0.82 * pulse, ry * 0.82 * pulse, 0, 0, Math.PI * 2);
+              ctx.stroke();
+              ctx.filter = 'drop-shadow(0 0 6px rgba(34, 211, 238, 0.85)) hue-rotate(12deg) saturate(1.15)';
+            }
             if (e.type === 'plant') BunnyArt.drawPlantEnemy(ctx, e, this.time);
             else if (e.type === 'werewolf') BunnyArt.drawWerewolfEnemy(ctx, e, this.time);
             else if (e.type === 'spider') BunnyArt.drawSpiderEnemy(ctx, e, this.time);
@@ -4159,6 +4402,22 @@
             else if (e.type === 'dragon_boss') BunnyArt.drawDragonBoss(ctx, e, this.time);
             else if (e.type === 'evil_bunny_boss') BunnyArt.drawEvilBunnyBoss(ctx, e, this.time);
             else BunnyArt.drawCaveMonsterBoss(ctx, e, this.time);
+            if (e.isNightClone) {
+              ctx.restore();
+              ctx.save();
+              ctx.font = 'bold 9.5px Trebuchet MS';
+              ctx.textAlign = 'center';
+              const tagY = e.y + 16;
+              ctx.fillStyle = 'rgba(8, 47, 73, 0.88)';
+              BunnyArt.roundRect(ctx, e.x - 24, tagY - 9, 48, 14, 5);
+              ctx.fill();
+              ctx.strokeStyle = '#22d3ee';
+              ctx.lineWidth = 1.3;
+              ctx.stroke();
+              ctx.fillStyle = '#a5f3fc';
+              ctx.fillText('CLONE', e.x, tagY + 1);
+              ctx.restore();
+            }
           }
         });
       }
@@ -4230,26 +4489,28 @@
 
       this.renderTopHud(ctx);
 
-      // Dungeon Combat Quick-Action Buttons + Boss HP Bar!
+      // Dungeon Combat Quick-Action Buttons + Boss HP Bar (supports Dual Night Clone Bosses!)
       if (BunnyWorldData.isDungeonRoom(s.room) && s.mode === 'play') {
-        const boss = s.dungeonEnemies.find(
-          (e) => e.type === 'boss' || e.type === 'slide_boss' || e.type === 'savannah_boss' || e.type === 'forest_boss' || e.type === 'dragon_boss' || e.type === 'evil_bunny_boss'
-        );
+        const isBossEnt = (e) => e.type === 'boss' || e.type === 'slide_boss' || e.type === 'savannah_boss' || e.type === 'forest_boss' || e.type === 'dragon_boss' || e.type === 'evil_bunny_boss';
+        const bosses = s.dungeonEnemies.filter(isBossEnt);
+        const boss = bosses.find((b) => !b.isNightClone) || bosses[0];
+        const cloneBoss = bosses.find((b) => b.isNightClone && b !== boss);
         if (boss) {
           ctx.save();
           ctx.fillStyle = 'rgba(20, 8, 28, 0.88)';
-          ctx.strokeStyle = boss.type === 'evil_bunny_boss' ? '#e879f9' : boss.type === 'dragon_boss' ? '#38bdf8' : boss.type === 'forest_boss' ? '#4ade80' : boss.type === 'savannah_boss' ? '#fbbf24' : boss.type === 'slide_boss' ? '#ffd166' : '#ff0054';
+          ctx.strokeStyle = boss.isNightClone ? '#22d3ee' : boss.type === 'evil_bunny_boss' ? '#e879f9' : boss.type === 'dragon_boss' ? '#38bdf8' : boss.type === 'forest_boss' ? '#4ade80' : boss.type === 'savannah_boss' ? '#fbbf24' : boss.type === 'slide_boss' ? '#ffd166' : '#ff0054';
           ctx.lineWidth = 2.5;
           BunnyArt.roundRect(ctx, 170, 12, 390, 34, 9);
           ctx.fill();
           ctx.stroke();
-          ctx.fillStyle = boss.type === 'evil_bunny_boss' ? '#c026d3' : boss.type === 'dragon_boss' ? '#ea580c' : boss.type === 'forest_boss' ? '#22c55e' : boss.type === 'savannah_boss' ? '#f59e0b' : boss.type === 'slide_boss' ? '#f4a261' : '#ff4d6d';
+          ctx.fillStyle = boss.isNightClone ? '#06b6d4' : boss.type === 'evil_bunny_boss' ? '#c026d3' : boss.type === 'dragon_boss' ? '#ea580c' : boss.type === 'forest_boss' ? '#22c55e' : boss.type === 'savannah_boss' ? '#f59e0b' : boss.type === 'slide_boss' ? '#f4a261' : '#ff4d6d';
           BunnyArt.roundRect(ctx, 182, 26, Math.max(0, (366 * boss.hp) / boss.maxHp), 12, 5);
           ctx.fill();
-          ctx.fillStyle = '#ffd166';
+          ctx.fillStyle = boss.isNightClone ? '#a5f3fc' : '#ffd166';
           ctx.font = 'bold 11px Trebuchet MS';
           ctx.textAlign = 'center';
-          const bTitle = boss.type === 'evil_bunny_boss'
+          const prefix = boss.isNightClone ? 'CLONE: ' : '';
+          const bTitle = prefix + (boss.type === 'evil_bunny_boss'
             ? `KILLER BUNNY BOSS  (Hits Left: ${boss.hp} / ${boss.maxHp} — Slash from Middle!)`
             : boss.type === 'dragon_boss'
               ? `FLYING DRAGON BOSS  (${boss.hp} / ${boss.maxHp} HP — Freeze then 1 Dart!)`
@@ -4259,8 +4520,24 @@
                   ? `THE SAVANNAH LION BOSS  (${boss.hp} / ${boss.maxHp} HP)`
                   : boss.type === 'slide_boss'
                     ? `THE SLIDE BOSS  (${boss.hp} / ${boss.maxHp} HP)`
-                    : `BIG CAVE MONSTER  (${boss.hp} / ${boss.maxHp} HP)`;
+                    : `BIG CAVE MONSTER  (${boss.hp} / ${boss.maxHp} HP)`);
           ctx.fillText(bTitle, 365, 23);
+
+          // Second Cyan Boss Bar when the Night Clone Boss is also active!
+          if (cloneBoss) {
+            ctx.fillStyle = 'rgba(8, 28, 44, 0.88)';
+            ctx.strokeStyle = '#22d3ee';
+            ctx.lineWidth = 2;
+            BunnyArt.roundRect(ctx, 200, 50, 330, 22, 7);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#06b6d4';
+            BunnyArt.roundRect(ctx, 210, 61, Math.max(0, (310 * cloneBoss.hp) / cloneBoss.maxHp), 7, 3.5);
+            ctx.fill();
+            ctx.fillStyle = '#a5f3fc';
+            ctx.font = 'bold 9.5px Trebuchet MS';
+            ctx.fillText(`NIGHT CLONE  (${cloneBoss.hp} / ${cloneBoss.maxHp} HP — Vanishes at Daytime!)`, 365, 59);
+          }
           ctx.restore();
         }
 

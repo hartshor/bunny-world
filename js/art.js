@@ -2174,7 +2174,8 @@
     if (houseDn) {
 
       const zapFlash = state.clonerFlash > 0;
-      const activeBuzz = state.flags.bunnyCloned && !state.flags.evilBunnySpawned;
+      const nightClonerBuzz = houseDn.dn && houseDn.dn.isNight && state.flags.evilBunnySpawned;
+      const activeBuzz = (state.flags.bunnyCloned && !state.flags.evilBunnySpawned) || nightClonerBuzz;
       if (activeBuzz || zapFlash) {
         ctx.save();
         const cmX = 285, cmY = 215;

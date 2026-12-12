@@ -1995,6 +1995,8 @@
       if (verb === 'Look at') {
         if (!state.flags.evilBunnySpawned) {
           say('player', 'My homemade Cloner 3000! Currently humming with unstable bunny-cloning energy.');
+        } else if (window.BunnyArt && window.BunnyArt.getDayNightInfo && window.BunnyArt.getDayNightInfo(state.dayNightTime).isNight) {
+          say('player', 'WHOA — the Cloner 3000 is warm, humming with cyan sparks, and covered in muddy monster footprints!! The dungeon enemies and bosses must be sneaking in at NIGHT to clone themselves!');
         } else {
           say('player', 'The Cloner 3000 is smoking slightly after the Evil Bunny blasted off toward the Cave Dungeon.');
         }
