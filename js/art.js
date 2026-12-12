@@ -7,6 +7,166 @@
     return window.BunnySprites ? window.BunnySprites.get(key) : null;
   }
 
+  function smoothstep(edge0, edge1, x) {
+    const t = Math.max(0, Math.min(1, (x - edge0) / Math.max(0.0001, edge1 - edge0)));
+    return t * t * (3 - 2 * t);
+  }
+
+  function getDayNightInfo(dayNightTime) {
+    const raw = dayNightTime !== undefined ? dayNightTime : 240;
+    const cycle = ((raw % 600) + 600) % 600; // 0..300 = Day (5 min), 300..600 = Night (5 min)
+    const isNight = cycle >= 300;
+    const secondsUntilSwitch = isNight ? Math.ceil(600 - cycle) : Math.ceil(300 - cycle);
+
+    // Smooth dusk transition around 300s (1 min after starting at 240s) and dawn around 600s/0s
+    let nightFactor = 0;
+    if (cycle >= 274 && cycle < 304) {
+      nightFactor = smoothstep(274, 304, cycle);
+    } else if (cycle >= 304 && cycle < 582) {
+      nightFactor = 1;
+    } else if (cycle >= 582) {
+      nightFactor = 1 - smoothstep(582, 618, cycle);
+    } else if (cycle < 18) {
+      nightFactor = 1 - smoothstep(-18, 18, cycle);
+    }
+
+    // Warm sunset glow peaking around 289s and soft dawn glow around 0s/600s
+    let sunsetGlow = 0;
+    if (cycle >= 266 && cycle <= 312) {
+      sunsetGlow = Math.sin(((cycle - 266) / 46) * Math.PI);
+    }
+    let dawnGlow = 0;
+    if (cycle >= 580) {
+      dawnGlow = Math.sin(((cycle - 580) / 40) * Math.PI);
+    } else if (cycle <= 20) {
+      dawnGlow = Math.sin(((cycle + 20) / 40) * Math.PI);
+    }
+
+    let phaseLabel = 'Day';
+    if (cycle < 22 || cycle >= 580) phaseLabel = 'Dawn';
+    else if (cycle < 185) phaseLabel = 'Day';
+    else if (cycle < 274) phaseLabel = 'Afternoon';
+    else if (cycle < 300) phaseLabel = 'Sunset';
+    else phaseLabel = 'Night';
+
+    return { cycle, isNight, nightFactor, sunsetGlow, dawnGlow, phaseLabel, secondsUntilSwitch };
+  }
+
+  function drawDayNightBg(ctx, dayKey, nightKey, state, time, opts) {
+    const o = opts || {};
+    const dn = getDayNightInfo(state.dayNightTime);
+    const nf = Math.max(dn.nightFactor, o.forceNight || 0);
+    const dayImg = getSprite(dayKey);
+    const nightImg = getSprite(nightKey);
+    if (!dayImg) return null;
+
+    ctx.drawImage(dayImg, 0, 0, 960, 420);
+
+    if (nf > 0.005) {
+      ctx.save();
+      if (nightImg) {
+        ctx.globalAlpha = nf;
+        ctx.drawImage(nightImg, 0, 0, 960, 420);
+      } else {
+        ctx.fillStyle = `rgba(12, 18, 54, ${nf * 0.62})`;
+        ctx.fillRect(0, 0, 960, 420);
+      }
+      ctx.restore();
+    }
+
+    // Golden Sunset / Rosy Dawn atmospheric sky glaze
+    if (dn.sunsetGlow > 0.01 && !o.forceNight) {
+      ctx.save();
+      const sg = ctx.createLinearGradient(0, 0, 0, 420);
+      sg.addColorStop(0, `rgba(234, 88, 12, ${dn.sunsetGlow * 0.24})`);
+      sg.addColorStop(0.55, `rgba(249, 115, 22, ${dn.sunsetGlow * 0.18})`);
+      sg.addColorStop(1, `rgba(124, 45, 18, ${dn.sunsetGlow * 0.12})`);
+      ctx.fillStyle = sg;
+      ctx.fillRect(0, 0, 960, 420);
+      ctx.restore();
+    } else if (dn.dawnGlow > 0.01 && !o.forceNight) {
+      ctx.save();
+      const dg = ctx.createLinearGradient(0, 0, 0, 420);
+      dg.addColorStop(0, `rgba(244, 114, 182, ${dn.dawnGlow * 0.2})`);
+      dg.addColorStop(0.55, `rgba(251, 191, 36, ${dn.dawnGlow * 0.16})`);
+      dg.addColorStop(1, `rgba(49, 46, 129, ${dn.dawnGlow * 0.08})`);
+      ctx.fillStyle = dg;
+      ctx.fillRect(0, 0, 960, 420);
+      ctx.restore();
+    }
+
+    // Animated twinkling stars, warm glowing lanterns/windows, and drifting fireflies at Night!
+    if (nf > 0.15) {
+      ctx.save();
+      if (o.outdoor) {
+        const starMaxY = o.starMaxY || 155;
+        for (let i = 0; i < 24; i++) {
+          const sx = ((i * 173 + 41) % 920) + 20;
+          const sy = ((i * 67 + 15) % starMaxY) + 10;
+          const tw = 0.25 + 0.75 * Math.abs(Math.sin(time * (1.8 + (i % 4) * 0.55) + i * 1.9));
+          ctx.fillStyle = `rgba(240, 248, 255, ${nf * tw * 0.85})`;
+          ctx.beginPath();
+          ctx.arc(sx, sy, i % 5 === 0 ? 1.8 : 1.15, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      if (o.warmLights) {
+        for (let i = 0; i < o.warmLights.length; i++) {
+          const wl = o.warmLights[i];
+          const flick = 0.92 + Math.sin(time * 9 + i * 2.3) * 0.08;
+          const r = wl.r * flick;
+          const lg = ctx.createRadialGradient(wl.x, wl.y, 4, wl.x, wl.y, r);
+          lg.addColorStop(0, `rgba(255, 224, 130, ${nf * 0.34})`);
+          lg.addColorStop(0.5, `rgba(245, 158, 11, ${nf * 0.16})`);
+          lg.addColorStop(1, 'rgba(245, 158, 11, 0)');
+          ctx.fillStyle = lg;
+          ctx.beginPath();
+          ctx.arc(wl.x, wl.y, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      if (o.fireflies) {
+        for (let i = 0; i < o.fireflies; i++) {
+          const fx = ((i * 131 + 50) % 860) + 50 + Math.sin(time * (0.7 + (i % 3) * 0.25) + i) * 26;
+          const fy = 195 + ((i * 47) % 165) + Math.cos(time * (0.9 + (i % 4) * 0.2) + i * 1.4) * 14;
+          const glow = Math.max(0, Math.sin(time * 2.8 + i * 2.1));
+          if (glow > 0.1) {
+            const fg = ctx.createRadialGradient(fx, fy, 0.5, fx, fy, 7.5);
+            fg.addColorStop(0, `rgba(254, 249, 195, ${nf * glow * 0.95})`);
+            fg.addColorStop(0.45, `rgba(163, 230, 53, ${nf * glow * 0.45})`);
+            fg.addColorStop(1, 'rgba(163, 230, 53, 0)');
+            ctx.fillStyle = fg;
+            ctx.beginPath(); ctx.arc(fx, fy, 7.5, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+      }
+      ctx.restore();
+    }
+    return { dn, nf };
+  }
+
+  function drawNightActorAtmosphere(ctx, state, time) {
+    const outdoorRooms = ['playground', 'savannah', 'savannah_village', 'forest'];
+    const isOutdoor = outdoorRooms.includes(state.room);
+    const isHouse = state.room === 'house';
+    if (!isOutdoor && !isHouse) return;
+    const dn = getDayNightInfo(state.dayNightTime);
+    const nf = state.mode === 'sleep_cutscene' ? Math.max(dn.nightFactor, 0.85) : dn.nightFactor;
+
+    ctx.save();
+    if (nf > 0.02) {
+      // Subtle cool moonlit veil over characters/props so they sit naturally inside the night scene
+      ctx.fillStyle = isHouse
+        ? `rgba(14, 20, 48, ${nf * 0.14})`
+        : `rgba(16, 28, 72, ${nf * 0.22})`;
+      ctx.fillRect(0, 0, 960, 420);
+    } else if (isOutdoor && dn.sunsetGlow > 0.02) {
+      ctx.fillStyle = `rgba(245, 130, 48, ${dn.sunsetGlow * 0.1})`;
+      ctx.fillRect(0, 0, 960, 420);
+    }
+    ctx.restore();
+  }
+
   function roundRect(ctx, x, y, w, h, r) {
     const rad = Math.min(r, Math.max(0, w / 2), Math.max(0, h / 2));
     ctx.beginPath();
@@ -1360,9 +1520,16 @@
   // ==================== REALISTIC ROOM RENDERERS ====================
 
   function drawPlaygroundRoom(ctx, state, time) {
-    const pgBg = getSprite('bg_playground');
-    if (pgBg) {
-      ctx.drawImage(pgBg, 0, 0, 960, 420);
+    const pgDn = drawDayNightBg(ctx, 'bg_playground', 'bg_playground_night', state, time, {
+      outdoor: true,
+      starMaxY: 160,
+      fireflies: 14,
+      warmLights: [
+        { x: 702, y: 242, r: 62 },
+        { x: 920, y: 242, r: 74 }
+      ]
+    });
+    if (pgDn) {
 
       // Subtle animated golden sap indicators on the 3 sap palm trees + coconuts on the Coconut Palm!
       const drawSapBadge = (bx, by) => {
@@ -2003,9 +2170,8 @@
 
   // ==================== REALISTIC HOUSE & LAB INTERIOR ====================
   function drawHouseRoom(ctx, state, time) {
-    const houseBg = getSprite('bg_house');
-    if (houseBg) {
-      ctx.drawImage(houseBg, 0, 0, 960, 420);
+    const houseDn = drawDayNightBg(ctx, 'bg_house', 'bg_house_night', state, time, { outdoor: false });
+    if (houseDn) {
 
       const zapFlash = state.clonerFlash > 0;
       const activeBuzz = state.flags.bunnyCloned && !state.flags.evilBunnySpawned;
@@ -2434,16 +2600,34 @@
       labelBorder: '#14b8a6'
     });
 
-    // Sunlit Cave Exit (Right) with volumetric light shaft
+    // Sunlit / Moonlit Cave Exit (Right) reflecting Day vs Night outside!
+    const caveDn = getDayNightInfo(state.dayNightTime);
     drawPaintedArchway(ctx, 880, 304, 136, 118, {
       type: 'sunlit',
+      filter: caveDn.nightFactor > 0.05
+        ? `brightness(${(1 - caveDn.nightFactor * 0.56).toFixed(2)}) saturate(${(1 - caveDn.nightFactor * 0.25).toFixed(2)}) hue-rotate(${Math.round(caveDn.nightFactor * 22)}deg)`
+        : null,
       label: 'PLAYGROUND ->',
-      labelColor: '#fef08a',
-      labelBorder: '#f59e0b'
+      labelColor: caveDn.isNight ? '#c7d2fe' : '#fef08a',
+      labelBorder: caveDn.isNight ? '#818cf8' : '#f59e0b'
     });
+    if (caveDn.nightFactor > 0.25) {
+      ctx.save();
+      for (const [sx, sy] of [[866, 224], [886, 218], [898, 232], [875, 240]]) {
+        const tw = 0.4 + 0.6 * Math.abs(Math.sin(time * 2.8 + sx));
+        ctx.fillStyle = `rgba(224, 242, 254, ${caveDn.nightFactor * tw * 0.9})`;
+        ctx.beginPath(); ctx.arc(sx, sy, 1.5, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
     const shaft = ctx.createLinearGradient(884, 240, 720, 400);
-    shaft.addColorStop(0, 'rgba(255, 248, 220, 0.22)');
-    shaft.addColorStop(1, 'rgba(255, 248, 220, 0)');
+    if (caveDn.nightFactor > 0.45) {
+      shaft.addColorStop(0, `rgba(165, 195, 255, ${0.18 * caveDn.nightFactor})`);
+      shaft.addColorStop(1, 'rgba(165, 195, 255, 0)');
+    } else {
+      shaft.addColorStop(0, 'rgba(255, 248, 220, 0.22)');
+      shaft.addColorStop(1, 'rgba(255, 248, 220, 0)');
+    }
     ctx.fillStyle = shaft;
     ctx.beginPath();
     ctx.moveTo(835, 200); ctx.lineTo(935, 296); ctx.lineTo(740, 415); ctx.lineTo(660, 320);
@@ -2800,8 +2984,19 @@
   // ==================== REALISTIC SHOP INTERIOR ====================
   function drawShopRoom(ctx, state, time) {
     const shopBg = getSprite('bg_shop');
+    const shopDn = getDayNightInfo(state.dayNightTime);
     if (shopBg) {
       ctx.drawImage(shopBg, 0, 0, 960, 420);
+      if (shopDn.nightFactor > 0.05) {
+        // Cozy dimmed nighttime lamplight ambiance inside Rocky's shop
+        ctx.fillStyle = `rgba(14, 10, 28, ${shopDn.nightFactor * 0.26})`;
+        ctx.fillRect(0, 0, 960, 420);
+        const lanternG = ctx.createRadialGradient(480, 120, 12, 480, 165, 340);
+        lanternG.addColorStop(0, `rgba(255, 214, 120, ${shopDn.nightFactor * 0.22})`);
+        lanternG.addColorStop(1, 'rgba(255, 214, 120, 0)');
+        ctx.fillStyle = lanternG;
+        ctx.fillRect(0, 0, 960, 420);
+      }
       // Warm banner plaque at top center
       ctx.fillStyle = 'rgba(72, 16, 16, 0.88)';
       roundRect(ctx, 325, 16, 310, 36, 8); ctx.fill();
@@ -3244,13 +3439,16 @@
 
   // ==================== HYPER-REALISTIC AFRICAN SAVANNAH ====================
   function drawSavannahRoom(ctx, state, time) {
-    const savBg = getSprite('bg_savannah');
-    if (savBg) {
-      ctx.drawImage(savBg, 0, 0, 960, 420);
+    const savDn = drawDayNightBg(ctx, 'bg_savannah', 'bg_savannah_night', state, time, {
+      outdoor: true,
+      starMaxY: 165,
+      fireflies: 10
+    });
+    if (savDn) {
       drawPaintedSignpost(ctx, 88, 342, 'PLAYGROUND', { dir: -1, scale: 1.0, fontSize: 9.2 });
       drawPaintedSignpost(ctx, 874, 338, 'VILLAGE', { dir: 1, scale: 1.0, fontSize: 10.5, labelColor: '#fef08a' });
-      drawDustMotes(ctx, time, 22, 'rgba(255, 232, 175, 0.52)', 380);
-      drawCinematicVignette(ctx, 0.16);
+      drawDustMotes(ctx, time, 22, savDn.nf > 0.5 ? 'rgba(199, 210, 254, 0.42)' : 'rgba(255, 232, 175, 0.52)', 380);
+      drawCinematicVignette(ctx, savDn.nf > 0.5 ? 0.26 : 0.16);
       return;
     }
 
@@ -3447,18 +3645,22 @@
   // ==================== HYPER-REALISTIC SAVANNAH VILLAGE (WITH BED & SECRET OPENING!) ====================
   function drawSavannahVillageRoom(ctx, state, time) {
     const sleeping = state.mode === 'sleep_cutscene';
-    const vilBg = getSprite('bg_savannah_village');
-    if (vilBg) {
-      ctx.drawImage(vilBg, 0, 0, 960, 420);
+    const vilDn = drawDayNightBg(ctx, 'bg_savannah_village', 'bg_savannah_village_night', state, time, {
+      outdoor: true,
+      starMaxY: 150,
+      fireflies: 8,
+      forceNight: sleeping ? 0.96 : 0,
+      warmLights: [
+        { x: 368, y: 292, r: 82 },
+        { x: 92, y: 222, r: 54 },
+        { x: 584, y: 230, r: 48 },
+        { x: 878, y: 256, r: 58 }
+      ]
+    });
+    if (vilDn) {
       if (sleeping) {
-        ctx.fillStyle = 'rgba(15, 23, 52, 0.56)';
+        ctx.fillStyle = 'rgba(10, 14, 38, 0.25)';
         ctx.fillRect(0, 0, 960, 420);
-        for (let i = 0; i < 24; i++) {
-          const sx = (i * 137) % 940 + 10;
-          const sy = (i * 53) % 130 + 12;
-          ctx.fillStyle = `rgba(255, 253, 235, ${0.4 + Math.abs(Math.sin(time * 3 + i)) * 0.6})`;
-          ctx.beginPath(); ctx.arc(sx, sy, 1.5, 0, Math.PI * 2); ctx.fill();
-        }
       }
 
       // Realistic Village Elder standing near the campfire
@@ -3973,9 +4175,12 @@
 
   // ==================== HYPER-REALISTIC DEEP EMERALD FOREST (WITH CHOPPABLE TREE BASE!) ====================
   function drawForestRoom(ctx, state, time) {
-    const forBg = getSprite('bg_forest');
-    if (forBg) {
-      ctx.drawImage(forBg, 0, 0, 960, 420);
+    const forDn = drawDayNightBg(ctx, 'bg_forest', 'bg_forest_night', state, time, {
+      outdoor: true,
+      starMaxY: 110,
+      fireflies: 22
+    });
+    if (forDn) {
       const tx = 708, ty = 310;
       ctx.save();
       if (!state.flags.forestSecretOpen) {
@@ -6590,6 +6795,8 @@
     drawBowPickup,
     drawReflectShieldPickup,
     drawWaterGunPickup,
-    drawGiantAngryBunny
+    drawGiantAngryBunny,
+    getDayNightInfo,
+    drawNightActorAtmosphere
   };
 })();

@@ -78,6 +78,7 @@
         room: 'playground',
         hearts: 5,
         maxHearts: 5,
+        dayNightTime: 240, // 0..300 = Day (5 min), 300..600 = Night (5 min). Starts at 240 (Afternoon -> first night in 1 min!)
         damageFlash: 0,
         clonerFlash: 0,
         batSwoop: 0,
@@ -3882,6 +3883,9 @@
         if (s.treeShake[k] > 0) s.treeShake[k] = Math.max(0, s.treeShake[k] - dt * 1.9);
       }
       if (s.damageFlash > 0) s.damageFlash = Math.max(0, s.damageFlash - dt);
+      if (this.started) {
+        s.dayNightTime = ((s.dayNightTime !== undefined ? s.dayNightTime : 240) + dt) % 600;
+      }
       if (s.clonerFlash > 0) s.clonerFlash = Math.max(0, s.clonerFlash - dt);
       if (s.batSwoop > 0) s.batSwoop = Math.max(0, s.batSwoop - dt * 1.4);
       if (s.screenShake > 0) s.screenShake = Math.max(0, s.screenShake - dt);
@@ -4214,6 +4218,10 @@
         ctx.fillRect(0, 0, CANVAS_W, SCENE_H);
       }
 
+      if (BunnyArt.drawNightActorAtmosphere) {
+        BunnyArt.drawNightActorAtmosphere(ctx, s, this.time);
+      }
+
       if (s.activeSpeech) {
         this.renderSpeech(ctx, s.activeSpeech);
       } else {
@@ -4530,6 +4538,53 @@
           ctx.fillRect(20 + 136 * 0.3 - 1, 69, 2, 9);
         }
         ctx.restore();
+
+        // Day / Night Cycle Clock Pill right below Stamina Bar!
+        if (BunnyArt.getDayNightInfo) {
+          const dn = BunnyArt.getDayNightInfo(s.dayNightTime);
+          const mins = Math.floor(dn.secondsUntilSwitch / 60);
+          const secs = dn.secondsUntilSwitch % 60;
+          const timerTxt = `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+          ctx.save();
+          ctx.fillStyle = dn.isNight ? 'rgba(14, 18, 46, 0.86)' : 'rgba(28, 22, 48, 0.84)';
+          ctx.strokeStyle = dn.isNight ? '#818cf8' : dn.sunsetGlow > 0.2 ? '#fb923c' : '#fbbf24';
+          ctx.lineWidth = 1.8;
+          BunnyArt.roundRect(ctx, 12, 87, 152, 23, 7);
+          ctx.fill();
+          ctx.stroke();
+
+          // Sun or Crescent Moon icon
+          const ix = 26, iy = 98.5;
+          if (dn.isNight) {
+            ctx.fillStyle = '#e0e7ff';
+            ctx.beginPath(); ctx.arc(ix, iy, 6.2, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#101536';
+            ctx.beginPath(); ctx.arc(ix + 2.8, iy - 1.6, 5.4, 0, Math.PI * 2); ctx.fill();
+          } else {
+            ctx.fillStyle = dn.sunsetGlow > 0.25 ? '#fb923c' : '#fde047';
+            ctx.beginPath(); ctx.arc(ix, iy, 5.2, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = dn.sunsetGlow > 0.25 ? '#fdba74' : '#fef08a';
+            ctx.lineWidth = 1.3;
+            for (let r = 0; r < 8; r++) {
+              const a = (r * Math.PI) / 4 + this.time * 0.4;
+              ctx.beginPath();
+              ctx.moveTo(ix + Math.cos(a) * 6.5, iy + Math.sin(a) * 6.5);
+              ctx.lineTo(ix + Math.cos(a) * 8.6, iy + Math.sin(a) * 8.6);
+              ctx.stroke();
+            }
+          }
+
+          ctx.font = 'bold 10.5px Trebuchet MS';
+          ctx.textAlign = 'left';
+          ctx.fillStyle = dn.isNight ? '#c7d2fe' : dn.sunsetGlow > 0.25 ? '#fed7aa' : '#fef08a';
+          ctx.fillText(dn.phaseLabel.toUpperCase(), 39, 102);
+
+          ctx.textAlign = 'right';
+          ctx.fillStyle = '#cbd5e1';
+          ctx.font = 'bold 10px Trebuchet MS';
+          ctx.fillText(timerTxt, 156, 102);
+          ctx.restore();
+        }
       }
 
       const room = BunnyWorldData.getRoomData(s.room, s);
@@ -4871,6 +4926,29 @@
         BunnyAudio.play('heal');
         this.spawnParticles(this.state.player.x, this.state.player.y - 72, 'heart', 12);
         return { ok: true, message: 'Full 5/5 Hearts restored!' };
+      }
+
+      if (key === 'NIGHT' || key === 'DAY' || key === 'AFTERNOON' || key === 'SUNSET') {
+        if (!this.started) {
+          this.started = true;
+          const startOverlay = document.getElementById('start-overlay');
+          if (startOverlay) startOverlay.classList.add('hidden');
+          BunnyAudio.init();
+          BunnyAudio.startMusic();
+          this.resetState(false);
+        }
+        this.state.dayNightTime = key === 'NIGHT' ? 360 : key === 'SUNSET' ? 290 : key === 'AFTERNOON' ? 240 : 120;
+        BunnyAudio.play('magic');
+        return {
+          ok: true,
+          message: key === 'NIGHT'
+            ? 'Starry Night has fallen!'
+            : key === 'SUNSET'
+              ? 'Golden Sunset glowing!'
+              : key === 'AFTERNOON'
+                ? 'Afternoon set (1 minute until Night)!'
+                : 'Bright Sunny Day restored!'
+        };
       }
 
       const presets = {

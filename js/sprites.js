@@ -1,14 +1,19 @@
 // js/sprites.js — High-Detail Painted Background & Transparent Sprite Preloader for BunnyWorld
 (function () {
   const MANIFEST = {
-    // Painted Widescreen Backgrounds (960x420)
+    // Painted Widescreen Backgrounds (960x420) — Day & Night
     bg_playground: 'assets/bg_playground.jpg',
+    bg_playground_night: 'assets/bg_playground_night.jpg',
     bg_house: 'assets/bg_house.jpg',
+    bg_house_night: 'assets/bg_house_night.jpg',
     bg_shop: 'assets/bg_shop.jpg',
     bg_cave: 'assets/bg_cave.jpg',
     bg_savannah: 'assets/bg_savannah.jpg',
+    bg_savannah_night: 'assets/bg_savannah_night.jpg',
     bg_savannah_village: 'assets/bg_savannah_village.jpg',
+    bg_savannah_village_night: 'assets/bg_savannah_village_night.jpg',
     bg_forest: 'assets/bg_forest.jpg',
+    bg_forest_night: 'assets/bg_forest_night.jpg',
     bg_workbench_dungeon: 'assets/bg_workbench_dungeon.jpg',
 
     // Transparent Character, Creature, Prop & Boss Sprites (facing RIGHT or FORWARD)
